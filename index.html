@@ -1,0 +1,1651 @@
+<!DOCTYPE html>
+<html lang="ca">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Finances &amp; Estalvis" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="theme-color" content="#0B1E32" id="meta-theme-color" />
+    <title>Finances &amp; Estalvis</title>
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png" />
+    <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-maskable-192.png" />
+    <link rel="apple-touch-icon" sizes="512x512" href="icons/icon-maskable-512.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body data-theme="winter" data-btn-shape="pill" data-menu-tone="dark">
+
+    <!-- Capa d'escenari il·lustrat SVG i partícules ambientals segons el tema actiu -->
+    <div id="ambient-bg-layer" class="ambient-bg-layer" aria-hidden="true"></div>
+
+    <!-- Input ocult per importar còpies de seguretat (.json) -->
+    <input type="file" id="import-backup-input" accept=".json,application/json" class="hidden" />
+
+    <!-- =========================================================
+       1. ASSISTENT DE REGISTRE INICIAL (ONBOARDING WIZARD - 5 PASSOS)
+       ========================================================= -->
+    <section id="onboarding-view" class="view-screen hidden">
+        <div class="onboarding-container">
+            <div class="onboarding-header">
+                <div class="onboarding-progress-bar">
+                    <div id="onboarding-progress-fill" class="onboarding-progress-fill" style="width: 20%;"></div>
+                </div>
+                <span id="onboarding-step-indicator" class="step-badge">1 / 5</span>
+            </div>
+
+            <!-- PAS 1: Idioma, Ambients Visuals i Còpia de Seguretat -->
+            <div class="onboarding-step" data-step="1">
+                <div class="onboarding-hero-icon">
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                    </svg>
+                </div>
+                <h1 data-i18n="onb_step1_title">Benvingut/da</h1>
+                <p class="subtitle" data-i18n="onb_step1_desc">Selecciona l'idioma i l'ambient visual de la teva
+                    aplicació.</p>
+
+                <div class="form-group">
+                    <label data-i18n="label_language">Idioma</label>
+                    <div class="segmented-control" id="onb-lang-selector">
+                        <button type="button" class="seg-btn active" data-lang="ca">Català</button>
+                        <button type="button" class="seg-btn" data-lang="es">Castellano</button>
+                        <button type="button" class="seg-btn" data-lang="en">English</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label data-i18n="label_theme_mode">Ambient i Tema Visual</label>
+                    <div class="theme-cards-grid" id="onb-theme-selector">
+                        <button type="button" class="theme-option-card" data-theme-val="spring">
+                            <span class="theme-dot-preview" style="background:#0A6847;border:2px solid #F9A8D4;"></span>
+                            <span class="theme-svg-icon" data-theme-icon="spring"></span>
+                            <span data-i18n="theme_spring_short">Primavera</span>
+                        </button>
+                        <button type="button" class="theme-option-card" data-theme-val="summer">
+                            <span class="theme-dot-preview" style="background:#14B8A6;border:2px solid #FDE68A;"></span>
+                            <span class="theme-svg-icon" data-theme-icon="summer"></span>
+                            <span data-i18n="theme_summer_short">Estiu</span>
+                        </button>
+                        <button type="button" class="theme-option-card" data-theme-val="autumn">
+                            <span class="theme-dot-preview" style="background:#6B1D1D;border:2px solid #FBBF24;"></span>
+                            <span class="theme-svg-icon" data-theme-icon="autumn"></span>
+                            <span data-i18n="theme_autumn_short">Tardor</span>
+                        </button>
+                        <button type="button" class="theme-option-card active" data-theme-val="winter">
+                            <span class="theme-dot-preview" style="background:#0284C7;border:2px solid #BAE6FD;"></span>
+                            <span class="theme-svg-icon" data-theme-icon="winter"></span>
+                            <span data-i18n="theme_winter_short">Hivern Polar</span>
+                        </button>
+                        <button type="button" class="theme-option-card" data-theme-val="roses">
+                            <span class="theme-dot-preview" style="background:#E11D48;border:2px solid #FECDD3;"></span>
+                            <span class="theme-svg-icon" data-theme-icon="roses"></span>
+                            <span data-i18n="theme_roses_short">Camp de Roses</span>
+                        </button>
+                        <button type="button" class="theme-option-card" data-theme-val="bees">
+                            <span class="theme-dot-preview" style="background:#EAB308;border:2px solid #FEF08A;"></span>
+                            <span class="theme-svg-icon" data-theme-icon="bees"></span>
+                            <span data-i18n="theme_bees_short">Rusc d'Abelles</span>
+                        </button>
+                        <button type="button" class="theme-option-card" data-theme-val="galaxy">
+                            <span class="theme-dot-preview" style="background:#1E1B4B;border:2px solid #38BDF8;"></span>
+                            <span class="theme-svg-icon" data-theme-icon="galaxy"></span>
+                            <span data-i18n="theme_galaxy_short">Galàxia</span>
+                        </button>
+                        <button type="button" class="theme-option-card" data-theme-val="ink_light">
+                            <span class="theme-dot-preview" style="background:#FFFFFF;border:2.5px solid #000000;"></span>
+                            <span class="theme-svg-icon" data-theme-icon="ink_light"></span>
+                            <span data-i18n="theme_ink_light_short">Tinta Blanca</span>
+                        </button>
+                        <button type="button" class="theme-option-card" data-theme-val="ink_dark">
+                            <span class="theme-dot-preview" style="background:#000000;border:2.5px solid #FFFFFF;"></span>
+                            <span class="theme-svg-icon" data-theme-icon="ink_dark"></span>
+                            <span data-i18n="theme_ink_dark_short">Tinta Negra</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="soft-card onb-backup-box">
+                    <div class="label-with-help">
+                        <strong data-i18n="onb_backup_title">Ja tens una còpia de seguretat?</strong>
+                        <button type="button" class="help-q-btn" data-help="help_backup" data-i18n-aria-label="aria_help" aria-label="Ajuda">?</button>
+                    </div>
+                    <p class="small-muted" data-i18n="onb_backup_desc">Carrega la teva còpia per deixar l'aplicació
+                        configurada a l'instant.</p>
+                    <div class="two-col-grid" style="margin-top: 10px;">
+                        <button type="button" id="btn-onb-import-backup" class="btn-secondary-soft"
+                            data-i18n="btn_import_backup">Importar còpia de seguretat</button>
+                        <button type="button" id="btn-onb-export-backup" class="btn-secondary-soft"
+                            data-i18n="btn_export_backup">Exportar còpia de seguretat</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PAS 2: Perfil d'Usuari -->
+            <div class="onboarding-step hidden" data-step="2">
+                <div class="onboarding-hero-icon">
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round">
+                        <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                        <circle cx="12" cy="7" r="4" />
+                    </svg>
+                </div>
+                <div class="label-with-help">
+                    <h1 data-i18n="onb_step2_title">El teu perfil</h1>
+                    <button type="button" class="help-q-btn" data-help="help_profile" data-i18n-aria-label="aria_help" aria-label="Ajuda">?</button>
+                </div>
+                <p class="subtitle" data-i18n="onb_step2_desc">Personalitzem la teva experiència. Aquestes dades són
+                    obligatòries.</p>
+
+                <div class="form-group">
+                    <label><span data-i18n="label_firstname">Nom</span> <span class="req-star">*</span></label>
+                    <input type="text" id="onb-firstname" class="soft-input" data-i18n-placeholder="ph_firstname"
+                        placeholder="Introdueix el teu nom" required />
+                </div>
+                <div class="form-group">
+                    <label><span data-i18n="label_lastname">Cognoms</span> <span class="req-star">*</span></label>
+                    <input type="text" id="onb-lastname" class="soft-input" data-i18n-placeholder="ph_lastname"
+                        placeholder="Introdueix els teus cognoms" required />
+                </div>
+                <div class="form-group">
+                    <label><span data-i18n="label_birthdate">Data de naixement</span> <span class="req-star">*</span></label>
+                    <input type="date" id="onb-birthdate" class="soft-input" required />
+                    <small class="helper-text" data-i18n="onb_birthdate_hint">El dia del teu aniversari et suggerirem
+                        desar els regals a la teva guardiola independent.</small>
+                </div>
+                <p id="onb-step2-error" class="field-error-msg hidden" data-i18n="err_profile_required">Cal que
+                    introdueixis el teu nom, els teus cognoms i una data de naixement vàlida per continuar.</p>
+            </div>
+
+            <!-- PAS 3: Pressupost Mensual Base -->
+            <div class="onboarding-step hidden" data-step="3">
+                <div class="onboarding-hero-icon">
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="5" width="20" height="14" rx="3" />
+                        <line x1="2" y1="10" x2="22" y2="10" />
+                    </svg>
+                </div>
+                <div class="label-with-help">
+                    <h1 data-i18n="onb_step3_title">Pressupost Mensual Base</h1>
+                    <button type="button" class="help-q-btn" data-help="help_base_income" data-i18n-aria-label="aria_help" aria-label="Ajuda">?</button>
+                </div>
+                <p class="subtitle" data-i18n="onb_step3_desc">Quin import tens previst ingressar o destinar cada mes de
+                    forma estàndard?</p>
+
+                <div class="big-input-wrapper">
+                    <input type="number" id="onb-base-income" class="big-currency-input" placeholder="1000" step="0.01"
+                        min="0" value="1000" inputmode="decimal" />
+                    <span class="currency-symbol">€</span>
+                </div>
+
+                <div class="two-col-grid">
+                    <div class="form-group">
+                        <div class="label-with-help">
+                            <label data-i18n="label_cycle_start_day">Dia inici cicle (1-28)</label>
+                            <button type="button" class="help-q-btn" data-help="help_cycle_day"
+                                data-i18n-aria-label="aria_help" aria-label="Ajuda">?</button>
+                        </div>
+                        <input type="number" id="onb-cycle-day" class="soft-input" min="1" max="28" value="1"
+                            inputmode="numeric" />
+                    </div>
+                    <div class="form-group">
+                        <div class="label-with-help">
+                            <label data-i18n="label_initial_savings">Estalvi inicial (€)</label>
+                            <button type="button" class="help-q-btn" data-help="help_initial_savings"
+                                data-i18n-aria-label="aria_help" aria-label="Ajuda">?</button>
+                        </div>
+                        <input type="number" id="onb-initial-savings" class="soft-input" placeholder="0.00" step="0.01"
+                            min="0" value="0" inputmode="decimal" />
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <div class="label-with-help">
+                        <label data-i18n="label_initial_gifts">Saldo inicial a la Bossa de Regals (Opcional)</label>
+                        <button type="button" class="help-q-btn" data-help="help_gift_wallet"
+                            data-i18n-aria-label="aria_help" aria-label="Ajuda">?</button>
+                    </div>
+                    <input type="number" id="onb-initial-gifts" class="soft-input" placeholder="0.00" step="0.01"
+                        min="0" value="0" inputmode="decimal" />
+                </div>
+            </div>
+
+            <!-- PAS 4: Categories Mensuals -->
+            <div class="onboarding-step hidden" data-step="4">
+                <div class="label-with-help">
+                    <h1 data-i18n="onb_step4_title">Categories Mensuals</h1>
+                    <button type="button" class="help-q-btn" data-help="help_categories_onb"
+                        data-i18n-aria-label="aria_help" aria-label="Ajuda">?</button>
+                </div>
+                <p class="subtitle" data-i18n="onb_step4_desc">Arrossega per ordenar o ajusta el límit de cada
+                    categoria. Els Costos Periòdics se situen sempre al final i els podràs afegir quan vulguis.</p>
+
+                <div class="allocation-summary-bar" id="onb-allocation-bar">
+                    <span data-i18n="label_unallocated">Estalvi previst del mes (no assignat):</span>
+                    <strong id="onb-unallocated-amount">0,00 €</strong>
+                </div>
+
+                <div id="onb-categories-list" class="onb-categories-container"></div>
+
+                <div class="onb-actions-row" style="margin-top:10px;">
+                    <button type="button" id="btn-onb-add-cat" class="btn-secondary-soft full-width"
+                        data-i18n="btn_add_category">+ Nova Categoria</button>
+                </div>
+
+                <div id="onb-periodic-section" class="onb-periodic-section">
+                    <div class="onb-periodic-header">
+                        <span class="onb-section-kicker" data-i18n="onb_periodic_title">Costos Periòdics / Subscripcions fixes</span>
+                        <span id="onb-periodic-total-badge" class="badge-tag nowrap-pill">0,00 €/mes</span>
+                    </div>
+                    <div id="onb-periodic-list" class="onb-periodic-list"></div>
+                    <button type="button" id="btn-onb-add-periodic" class="btn-secondary-soft full-width"
+                        data-i18n="btn_onb_add_periodic">+ Afegir Cost Periòdic</button>
+                </div>
+            </div>
+
+            <!-- PAS 5: Avisos Intel·ligents i Instal·lació Standalone -->
+            <div class="onboarding-step hidden" data-step="5">
+                <div class="onboarding-hero-icon">
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                    </svg>
+                </div>
+                <div class="label-with-help">
+                    <h1 data-i18n="onb_step5_title">Tot a punt</h1>
+                    <button type="button" class="help-q-btn" data-help="help_notifications" data-i18n-aria-label="aria_help" aria-label="Ajuda">?</button>
+                </div>
+                <p class="subtitle" data-i18n="onb_step5_desc">Activa els recordatoris intel·ligents i instal·la l'app a
+                    la pantalla d'inici.</p>
+
+                <div class="soft-card settings-group-card">
+                    <div class="toggle-row">
+                        <div>
+                            <strong data-i18n="notif_monthly_title">Resum mensual Wrapped</strong>
+                            <p class="small-muted" data-i18n="notif_monthly_desc">Animació de tancament de mes amb
+                                l'estalvi aconseguit.</p>
+                        </div>
+                        <input type="checkbox" id="onb-notif-monthly" class="ios-switch" checked />
+                    </div>
+                    <div class="toggle-row">
+                        <div>
+                            <strong data-i18n="notif_inactivity_title">Recordatori per inactivitat</strong>
+                            <p class="small-muted" data-i18n="notif_inactivity_desc">Avís suau si portes dies sense
+                                registrar moviments.</p>
+                        </div>
+                        <input type="checkbox" id="onb-notif-inactivity" class="ios-switch" checked />
+                    </div>
+                    <div class="toggle-row">
+                        <div>
+                            <strong data-i18n="notif_budget_alerts_title">Alertes de límit de categoria</strong>
+                            <p class="small-muted" data-i18n="notif_budget_alerts_desc">Avisos en assolir el 90% o el
+                                100% del pressupost d'un àmbit.</p>
+                        </div>
+                        <input type="checkbox" id="onb-notif-budget-alerts" class="ios-switch" checked />
+                    </div>
+                    <button type="button" id="btn-request-notif-perm" class="btn-secondary-soft full-width"
+                        style="margin-top:12px;" data-i18n="btn_activate_device_notif">
+                        Activar notificacions del dispositiu
+                    </button>
+                </div>
+
+                <div id="onb-standalone-banner" class="soft-card install-guide-card" style="margin-top:12px;">
+                    <strong data-i18n="install_tip_title">Instal·lació Pantalla Completa:</strong>
+                    <p id="onb-install-status-text" class="small-muted" data-i18n="install_tip_desc">
+                        A Android (Chrome) prem 'Instal·lar aplicació'. A iPhone (Safari) prem Compartir i 'Afegir a la
+                        pantalla d'inici'.
+                    </p>
+                    <button type="button" id="btn-install-pwa" class="btn-primary-accent full-width hidden" style="margin-top:8px;" data-i18n="btn_install_pwa">
+                        Instal·lar aplicació al dispositiu
+                    </button>
+                </div>
+            </div>
+
+            <div class="onboarding-footer">
+                <button type="button" id="btn-onb-prev" class="btn-ghost hidden" data-i18n="btn_back">Enrere</button>
+                <button type="button" id="btn-onb-next" class="btn-primary-accent" data-i18n="btn_next">Següent</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- =========================================================
+       2. APLICACIÓ PRINCIPAL (MAIN APP SHELL V6.5)
+       ========================================================= -->
+    <div id="app-view" class="app-shell hidden">
+
+        <!-- CAPÇALERA SUPERIOR -->
+        <header class="top-app-bar">
+            <button type="button" id="btn-open-drawer" class="icon-btn" data-i18n-aria-label="aria_menu_settings" aria-label="Menú i Ajustos">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                    stroke-linecap="round">
+                    <line x1="4" y1="7" x2="20" y2="7" />
+                    <line x1="4" y1="12" x2="20" y2="12" />
+                    <line x1="4" y1="17" x2="14" y2="17" />
+                </svg>
+            </button>
+
+            <button type="button" class="month-selector-pill" id="month-selector-trigger"
+                data-i18n-title="title_month_selector" title="Canviar o consultar mes">
+                <span id="current-month-label">Novembre 2026</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                    stroke-linecap="round">
+                    <polyline points="6 9 12 15 18 9" />
+                </svg>
+            </button>
+
+            <div class="top-bar-right-actions">
+                <button type="button" id="btn-header-specials" class="specials-dual-pill-btn"
+                    data-i18n-title="title_specials_btn" data-i18n-aria-label="aria_specials"
+                    title="Especials: Bossa de Regals i Costos No Regulars / Imprevistos" aria-label="Especials">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="8" width="18" height="4" rx="1" />
+                        <path d="M12 8v13" />
+                        <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7" />
+                        <path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5" />
+                    </svg>
+                    <span class="dual-slash">/</span>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                    </svg>
+                    <span id="header-specials-dot" class="header-notif-dot hidden"></span>
+                </button>
+
+                <button type="button" id="btn-privacy-toggle" class="icon-btn"
+                    data-i18n-title="title_privacy_mode" data-i18n-aria-label="aria_privacy"
+                    title="Mode Privacitat" aria-label="Privacitat">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                        <circle cx="12" cy="12" r="3" />
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Banner d'avís quan s'està consultant un mes passat de l'històric -->
+        <div id="past-month-viewing-banner" class="past-month-banner hidden">
+            <span id="past-month-banner-text" data-i18n="past_month_banner_default">Consultant un cicle històric</span>
+            <button type="button" id="btn-return-current-month" class="past-month-return-btn" data-i18n="btn_return_current_month">Tornar al cicle
+                actual</button>
+        </div>
+
+        <!-- ÀREA DE CONTINGUT PRINCIPAL -->
+        <main class="main-scroll-area">
+
+            <!-- PESTANYA 1: INICI (AMB GIR 3D A LA HERO CARD I COMMUTADOR LLISTA / MOSAIC 2x2) -->
+            <section id="tab-home" class="tab-page active">
+
+                <!-- HERO SUMMARY CARD (GIR 3D DE DUES CARES: PRESSUPOST / ESTALVIS I METES) -->
+                <div class="hero-3d-perspective">
+                    <div class="hero-summary-card" id="hero-toggle-card" data-phase="1">
+                        <div class="hero-card-inner">
+                            <!-- CARA FRONTAL: PRESSUPOST MENSUAL -->
+                            <div class="hero-face-front">
+                                <div id="hero-watermark-svg" class="hero-watermark-svg" aria-hidden="true"></div>
+                                <div class="hero-ambient-orb" aria-hidden="true"></div>
+
+                                <div class="hero-top-row">
+                                    <div class="hero-top-meta">
+                                        <span id="hero-main-label" class="hero-label"
+                                            data-i18n="hero_available_month">DISPONIBLE AQUEST MES</span>
+                                        <div id="hero-cycle-range-sub" class="hero-cycle-dates"></div>
+                                    </div>
+                                    <button type="button" class="hero-tap-hint" id="hero-tap-hint-el"
+                                        data-i18n="hero_tap_switch">Estalvis i Metes →</button>
+                                </div>
+
+                                <div id="hero-main-amount" class="hero-big-number privacy-sensitive">0,00 €</div>
+
+                                <!-- BARRA D'ESTAT REACTIVA DE LA HERO CARD (R2 / F13) -->
+                                <div id="hero-status-bar" class="hero-status-bar" role="progressbar" aria-valuemin="0"
+                                    aria-valuemax="100" aria-valuenow="0">
+                                    <div class="hero-status-meta">
+                                        <span id="hero-status-label" class="hero-status-label"
+                                            data-i18n="hero_status_month">Consum del pressupost</span>
+                                        <span id="hero-status-pct" class="hero-status-pct">0%</span>
+                                    </div>
+                                    <div class="hero-status-track">
+                                        <div id="hero-status-fill" class="hero-status-fill" style="width: 0%;"></div>
+                                    </div>
+                                </div>
+
+                                <div class="hero-clean-subinfo">
+                                    <div id="hero-view-month-sub" class="hero-sub-lines">
+                                        <div class="hero-sub-item hero-capsule-row">
+                                            <span class="hero-capsule-left">
+                                                <span class="hero-capsule-icon" aria-hidden="true">
+                                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+                                                        stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                                        stroke-linejoin="round">
+                                                        <rect x="3" y="4" width="18" height="18" rx="2" />
+                                                        <line x1="16" y1="2" x2="16" y2="6" />
+                                                        <line x1="8" y1="2" x2="8" y2="6" />
+                                                        <line x1="3" y1="10" x2="21" y2="10" />
+                                                    </svg>
+                                                </span>
+                                                <span data-i18n="hero_expected_costs">Costos previstos</span>
+                                            </span>
+                                            <strong id="hero-expected-costs-val" class="privacy-sensitive">0,00 €</strong>
+                                        </div>
+                                        <div id="hero-gift-conditional-row" class="hero-sub-item gift-highlight hidden"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- CARA POSTERIOR: FONS D'ESTALVI I METES -->
+                            <div class="hero-face-back">
+                                <div id="hero-watermark-svg-back" class="hero-watermark-svg back" aria-hidden="true"></div>
+                                <div class="hero-ambient-orb back" aria-hidden="true"></div>
+
+                                <div class="hero-top-row">
+                                    <div class="hero-top-meta">
+                                        <span class="hero-label" data-i18n="hero_back_title">FONS D'ESTALVI I METES</span>
+                                        <div id="hero-back-total-accum" class="hero-cycle-dates privacy-sensitive">Total acumulat: 0,00 €</div>
+                                    </div>
+                                    <button type="button" id="btn-hero-flip-back" class="hero-tap-hint hero-flip-back-btn">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                            stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"
+                                            aria-hidden="true">
+                                            <line x1="19" y1="12" x2="5" y2="12" />
+                                            <polyline points="12 19 5 12 12 5" />
+                                        </svg>
+                                        <span data-i18n="btn_back_short">Tornar</span>
+                                    </button>
+                                </div>
+
+                                <div class="hero-back-progress-block">
+                                    <div class="hero-back-progress-meta">
+                                        <strong id="hero-back-goals-count" class="hero-back-goals-count">0 Metes Actives</strong>
+                                        <span id="hero-back-goals-ratio" class="hero-back-goals-ratio privacy-sensitive">0,00 € / 0,00 € · 0%</span>
+                                    </div>
+                                    <div class="hero-status-track hero-back-track">
+                                        <div id="hero-back-progress-fill" class="hero-status-fill" style="width: 0%;"></div>
+                                    </div>
+                                </div>
+
+                                <div id="hero-back-goals-list" class="hero-back-goals-list"></div>
+
+                                <div id="hero-view-savings-sub" class="hero-sub-lines hero-back-savings-sub">
+                                    <div class="hero-sub-item">
+                                        <span data-i18n="hero_free_vs_goals">Estalvi lliure / En metes:</span>
+                                        <strong id="hero-free-vs-goals-val" class="privacy-sensitive">0,00 € / 0,00 €</strong>
+                                    </div>
+                                    <div class="hero-sub-item">
+                                        <span data-i18n="hero_projected_month">Previst per estalviar aquest mes:</span>
+                                        <strong id="hero-projected-savings" class="privacy-sensitive">0,00 €</strong>
+                                    </div>
+                                </div>
+
+                                <div class="hero-back-bottom-capsule">
+                                    <div class="hero-capsule-left">
+                                        <span class="hero-capsule-icon" aria-hidden="true">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z" />
+                                                <path d="M2 9v1c0 1.1.9 2 2 2h1" />
+                                                <path d="M16 11h.01" />
+                                            </svg>
+                                        </span>
+                                        <span id="hero-back-monthly-proj" class="privacy-sensitive">+0,00 € previst</span>
+                                    </div>
+                                    <button type="button" id="btn-hero-back-new-goal" class="hero-back-new-goal-btn">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                            stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+                                            <line x1="12" y1="5" x2="12" y2="19" />
+                                            <line x1="5" y1="12" x2="19" y2="12" />
+                                        </svg>
+                                        <span data-i18n="btn_new_goal_short">Nova Meta</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CAPA 1 D'INICI: CATEGORIES DEL MES (AMB SELECTOR LLISTA vs MOSAIC 2 PER FILA) -->
+                <div id="home-month-layer">
+                    <div class="hero-external-actions-card" id="hero-external-actions-bar">
+                        <button type="button" id="btn-open-extra-income" class="ext-action-btn primary-tone">
+                            <span class="ext-action-icon-badge" aria-hidden="true">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.4" stroke-linecap="round">
+                                    <line x1="12" y1="5" x2="12" y2="19" />
+                                    <line x1="5" y1="12" x2="19" y2="12" />
+                                </svg>
+                            </span>
+                            <span data-i18n="btn_extra_income_month">Ingrés puntual</span>
+                        </button>
+                        <div id="ext-action-divider-el" class="ext-action-divider hidden"></div>
+                        <button type="button" id="btn-close-month-manual" class="ext-action-btn secondary-tone">
+                            <span class="ext-action-icon-badge" aria-hidden="true">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M18 6 7 17l-5-5" />
+                                    <path d="m22 10-7.5 7.5L13 16" />
+                                </svg>
+                            </span>
+                            <span data-i18n="btn_close_month">Tancar mes</span>
+                        </button>
+                    </div>
+
+                    <div class="section-header-row">
+                        <div class="section-title-cluster">
+                            <h2 class="section-title" data-i18n="title_categories_status">Categories del Mes</h2>
+                            <span id="cats-active-count-pill" class="cats-count-pill">0 Actives</span>
+                        </div>
+                        <div class="cats-header-controls">
+                            <!-- Commutador Llista | Mosaic 2x2 -->
+                            <div class="layout-mini-toggle" id="cats-layout-toggle">
+                                <button type="button" class="layout-tog-btn active" data-layout="list"
+                                    data-i18n-title="title_layout_list" title="Vista Llista">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2.2" stroke-linecap="round">
+                                        <line x1="4" y1="6" x2="20" y2="6" />
+                                        <line x1="4" y1="12" x2="20" y2="12" />
+                                        <line x1="4" y1="18" x2="20" y2="18" />
+                                    </svg>
+                                </button>
+                                <button type="button" class="layout-tog-btn" data-layout="mosaic"
+                                    data-i18n-title="title_layout_mosaic" title="Vista Mosaic (2 per fila amb contorn de progrés)">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                                        <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                                        <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                                        <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                                    </svg>
+                                </button>
+                            </div>
+                            <button type="button" id="btn-quick-manage-cats" class="text-link-btn"
+                                data-i18n="btn_reorder_edit">Editar</button>
+                        </div>
+                    </div>
+
+                    <div id="categories-list" class="categories-grid"></div>
+                </div>
+
+                <!-- CAPA 2 D'INICI: SUB-GUARDIOLES I METES D'ESTALVI -->
+                <div id="home-goals-layer" class="hidden">
+                    <div class="hero-external-actions-card">
+                        <button type="button" id="btn-new-savings-goal" class="ext-action-btn primary-tone">
+                            <span class="ext-action-icon-badge" aria-hidden="true">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.4" stroke-linecap="round">
+                                    <line x1="12" y1="5" x2="12" y2="19" />
+                                    <line x1="5" y1="12" x2="19" y2="12" />
+                                </svg>
+                            </span>
+                            <span data-i18n="btn_create_goal">Nova Meta d'Estalvi</span>
+                        </button>
+                        <div class="ext-action-divider hidden"></div>
+                        <button type="button" id="btn-switch-back-month" class="ext-action-btn secondary-tone">
+                            <span class="ext-action-icon-badge" aria-hidden="true">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="3" y="3" width="7" height="9" rx="2" />
+                                    <rect x="14" y="3" width="7" height="5" rx="2" />
+                                    <rect x="14" y="12" width="7" height="9" rx="2" />
+                                    <rect x="3" y="16" width="7" height="5" rx="2" />
+                                </svg>
+                            </span>
+                            <span data-i18n="btn_view_month_cats">Categories del Mes</span>
+                        </button>
+                    </div>
+
+                    <div class="section-header-row">
+                        <div class="label-with-help">
+                            <h2 class="section-title" data-i18n="title_savings_goals">Metes i Sub-guardioles d'Estalvi
+                            </h2>
+                            <button type="button" class="help-q-btn" data-help="help_savings_goals"
+                                data-i18n-aria-label="aria_help" aria-label="Ajuda">?</button>
+                        </div>
+                        <span id="goals-auto-pct-badge" class="badge-tag">0% auto final mes</span>
+                    </div>
+
+                    <div id="savings-goals-list" class="categories-grid"></div>
+                </div>
+
+            </section>
+
+            <!-- PESTANYA 2: MOVIMENTS / CRONOGRAMA I CALENDARI (FORMAT STITCH) -->
+            <section id="tab-timeline" class="tab-page hidden">
+
+                <div class="timeline-stitch-header">
+                    <div class="timeline-title-stack">
+                        <h2 class="timeline-page-title" data-i18n="nav_timeline">Moviments</h2>
+                        <p class="timeline-page-sub">
+                            <span data-i18n="tl_subtitle">Registre complet d'activitat</span> ·
+                            <span id="timeline-total-count-badge" class="tl-inline-count">0 moviments</span>
+                        </p>
+                    </div>
+                    <div class="timeline-header-right">
+                        <div class="segmented-control timeline-mode-switch" id="tl-view-mode-toggle">
+                            <button type="button" class="seg-btn active" data-tl-mode="list"
+                                data-i18n="tl_mode_list">Llista</button>
+                            <button type="button" class="seg-btn" data-tl-mode="calendar"
+                                data-i18n="tl_mode_calendar">Calendari</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="timeline-controls-box">
+                    <div class="tl-search-wrap">
+                        <span class="tl-search-icon" aria-hidden="true">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="11" cy="11" r="8" />
+                                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                            </svg>
+                        </span>
+                        <input type="search" id="timeline-search-input" class="soft-input tl-search-glass-input"
+                            data-i18n-placeholder="ph_timeline_search"
+                            placeholder="Cercar moviment, comerç o #etiqueta..." />
+                    </div>
+
+                    <div class="tl-quick-bar">
+                        <div id="tl-quick-type-pills" class="tl-quick-type-pills" role="tablist">
+                            <button type="button" class="tl-quick-pill active" data-tl-type="all"
+                                data-i18n="tl_type_all">Tots</button>
+                            <button type="button" class="tl-quick-pill" data-tl-type="expense"
+                                data-i18n="tl_type_expense">Despeses</button>
+                            <button type="button" class="tl-quick-pill" data-tl-type="income"
+                                data-i18n="tl_type_income">Ingressos</button>
+                        </div>
+                        <button type="button" id="btn-toggle-tl-filters" class="tl-filter-drawer-btn">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+                            </svg>
+                            <span data-i18n="btn_filters_label">Filtres</span>
+                            <span id="tl-active-filters-count" class="tl-filter-count-badge hidden">0</span>
+                        </button>
+                    </div>
+
+                    <div id="tl-accum-filters-panel" class="tl-accum-panel hidden">
+                        <div class="tl-filter-group">
+                            <div class="tl-filter-group-header">
+                                <strong data-i18n="filter_group_date">1. Data i Període</strong>
+                                <button type="button" id="btn-reset-tl-filters" class="text-link-btn"
+                                    style="font-size:0.75rem;" data-i18n="btn_reset_tl_filters">Netejar filtres</button>
+                            </div>
+                            <div class="tl-Multi-pills" id="tl-date-mode-pills">
+                                <button type="button" class="tl-filter-pill active" data-date-mode="cycle" data-i18n="tl_date_cycle">Aquest
+                                    cicle</button>
+                                <button type="button" class="tl-filter-pill" data-date-mode="all" data-i18n="tl_date_all">Sempre (Tot)</button>
+                                <button type="button" class="tl-filter-pill" data-date-mode="since" data-i18n="tl_date_since">Des del
+                                    mes...</button>
+                                <button type="button" class="tl-filter-pill" data-date-mode="exact" data-i18n="tl_date_exact">Mes concret</button>
+                            </div>
+                            <select id="tl-date-month-select" class="soft-input hidden"
+                                style="margin-top:6px;padding:8px 12px;font-size:0.82rem;"></select>
+                        </div>
+
+                        <div class="tl-filter-group">
+                            <strong data-i18n="filter_group_cats">2. Categories (pots marcar-ne vàries)</strong>
+                            <div class="tl-Multi-pills" id="tl-cat-multi-pills"></div>
+                        </div>
+
+                        <div class="tl-filter-group">
+                            <strong data-i18n="filter_group_more">3. Més (Estat, Especials i #Etiquetes)</strong>
+                            <div class="tl-Multi-pills" id="tl-more-multi-pills">
+                                <button type="button" class="tl-filter-pill" data-more-flag="shared" data-i18n="tl_flag_shared">Bizum
+                                    pendent</button>
+                                <button type="button" class="tl-filter-pill" data-more-flag="specials" data-i18n="tl_flag_specials">No regulars i
+                                    Imprevistos</button>
+                                <button type="button" class="tl-filter-pill" data-more-flag="gifts" data-i18n="tl_flag_gifts">Bossa de
+                                    Regals</button>
+                                <button type="button" class="tl-filter-pill" data-more-flag="goals" data-i18n="tl_flag_goals">Pagat amb
+                                    Metes</button>
+                                <button type="button" class="tl-filter-pill" data-more-flag="periodic" data-i18n="tl_flag_periodic">Costos
+                                    Periòdics</button>
+                                <button type="button" class="tl-filter-pill" data-more-flag="pending" data-i18n="tl_flag_pending">Pendents
+                                    d'executar</button>
+                                <button type="button" class="tl-filter-pill" data-more-flag="high" data-i18n="tl_flag_high">Import ≥ 50
+                                    €</button>
+                            </div>
+                            <div class="tl-Multi-pills" id="tl-tags-multi-pills" style="margin-top:6px;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="timeline-summary-strip">
+                    <div class="tl-sum-box">
+                        <span class="tl-sum-kicker tl-kicker-in">
+                            <span class="tl-kicker-orb in" aria-hidden="true">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 5v14M19 12l-7 7-7-7" />
+                                </svg>
+                            </span>
+                            <span data-i18n="tl_sum_income">Entrades</span>
+                        </span>
+                        <strong id="tl-total-in" class="privacy-sensitive tl-in-val">+0,00 €</strong>
+                    </div>
+                    <div class="tl-sum-divider"></div>
+                    <div class="tl-sum-box">
+                        <span class="tl-sum-kicker tl-kicker-out">
+                            <span class="tl-kicker-orb out" aria-hidden="true">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 19V5M5 12l7-7 7 7" />
+                                </svg>
+                            </span>
+                            <span data-i18n="tl_sum_expenses">Sortides</span>
+                        </span>
+                        <strong id="tl-total-out" class="privacy-sensitive tl-out-val">-0,00 €</strong>
+                    </div>
+                </div>
+
+                <div id="timeline-list-view-box">
+                    <div id="timeline-days-container" class="timeline-days-wrapper"></div>
+                </div>
+
+                <div id="timeline-calendar-view-box" class="hidden">
+                    <div class="soft-card calendar-card-wrapper">
+                        <div class="calendar-legend-bar">
+                            <span class="cal-leg-item"><span class="cal-dot in-cycle"></span> <span data-i18n="cal_in_cycle">Dins del cicle</span> (<span
+                                    id="cal-cycle-label">--</span>)</span>
+                            <span class="cal-leg-item"><span class="cal-dot out-cycle"></span> <span data-i18n="cal_out_cycle">Fora del cicle</span></span>
+                        </div>
+                        <div class="calendar-weekdays-row">
+                            <span data-i18n="wd_mon">Dl</span><span data-i18n="wd_tue">Dt</span><span data-i18n="wd_wed">Dc</span><span data-i18n="wd_thu">Dj</span><span data-i18n="wd_fri">Dv</span><span data-i18n="wd_sat">Ds</span><span data-i18n="wd_sun">Dg</span>
+                        </div>
+                        <div id="calendar-grid-cells" class="calendar-grid"></div>
+                    </div>
+                    <div id="calendar-selected-day-box" class="soft-card" style="margin-top:12px;"></div>
+                </div>
+            </section>
+
+            <!-- VISTA ESPECIALS -->
+            <section id="tab-specials" class="tab-page hidden">
+                <div class="section-header-row">
+                    <h2 class="section-title" data-i18n="nav_specials">Especials: Regals i No Regulars</h2>
+                    <button type="button" id="btn-back-from-specials" class="text-link-btn" data-i18n="btn_back_home">←
+                        Tornar</button>
+                </div>
+
+                <div class="soft-card special-wallet-card">
+                    <div class="wallet-card-header">
+                        <div>
+                            <span class="badge-tag" data-i18n="tag_never_resets">Guardiola persistent · No es
+                                reinicia</span>
+                            <div class="label-with-help">
+                                <h2 class="wallet-title" data-i18n="gift_wallet_title">Diners de Regals</h2>
+                                <button type="button" class="help-q-btn" data-help="help_gift_wallet"
+                                    data-i18n-aria-label="aria_help" aria-label="Ajuda">?</button>
+                            </div>
+                        </div>
+                        <div id="gift-wallet-big-balance" class="wallet-big-amount privacy-sensitive">0,00 €</div>
+                    </div>
+                    <p class="small-muted" data-i18n="gift_wallet_desc">
+                        Fons independent per a regals rebuts. Gastar d'aquí no resta del teu pressupost mensual.
+                    </p>
+                    <div class="wallet-btn-group">
+                        <button type="button" id="btn-gift-add" class="btn-primary-accent" data-i18n="btn_gift_in">+
+                            Sumar Regal</button>
+                        <button type="button" id="btn-gift-spend" class="btn-secondary-soft" data-i18n="btn_gift_out">-
+                            Gastar Regal</button>
+                    </div>
+                    <div id="gift-transactions-list" class="mini-history-list"></div>
+                    <button type="button" id="btn-gift-show-more" class="btn-secondary-soft full-width hidden"
+                        style="margin-top:8px;" data-i18n="btn_gift_show_more">Veure tots els moviments</button>
+                </div>
+
+                <div class="soft-card special-wallet-card" style="margin-top: 16px;">
+                    <div class="wallet-card-header">
+                        <div>
+                            <span class="badge-tag" id="irregular-cycle-badge" data-i18n="irr_cycle_badge_default">Cicle actual + Pendents d'executar</span>
+                            <div class="label-with-help">
+                                <h2 class="wallet-title" data-i18n="irregular_section_title">Costos No Regulars i
+                                    Imprevistos</h2>
+                                <button type="button" class="help-q-btn" data-help="help_irregular_costs"
+                                    data-i18n-aria-label="aria_help" aria-label="Ajuda">?</button>
+                            </div>
+                            <p class="small-muted" data-i18n="irregular_section_desc">Mostra els costos d'aquest cicle i
+                                els pendents d'executar (els de mesos passats ja executats queden arxivats al seu mes).
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="wallet-btn-group">
+                        <button type="button" id="btn-add-planned-irregular" class="btn-secondary-soft"
+                            data-i18n="btn_add_planned">+ No Regular Previst</button>
+                        <button type="button" id="btn-add-unexpected" class="btn-secondary-soft danger-soft"
+                            data-i18n="btn_add_unexpected">+ Imprevist</button>
+                    </div>
+
+                    <div id="irregular-transactions-list" class="mini-history-list"></div>
+                </div>
+
+            </section>
+
+            <!-- PESTANYA 3: ANÀLISI I GRÀFIQUES INTERACTIVES -->
+            <section id="tab-analytics" class="tab-page hidden">
+                <div class="analytics-header-block">
+                    <div class="section-header-row analytics-top-row">
+                        <h2 id="analytics-title" class="section-title analytics-page-title" data-i18n="title_analytics">Anàlisi</h2>
+                        <button type="button" id="analytics-month-trigger" class="month-selector-pill analytics-month-pill"
+                            data-i18n-title="title_month_selector" title="Canviar o consultar mes">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="4" width="18" height="18" rx="2" />
+                                <line x1="16" y1="2" x2="16" y2="6" />
+                                <line x1="8" y1="2" x2="8" y2="6" />
+                                <line x1="3" y1="10" x2="21" y2="10" />
+                            </svg>
+                            <span id="analytics-month-label">Novembre 2026</span>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                                <polyline points="6 9 12 15 18 9" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div id="analytics-filter-pills" class="analytics-filter-pills" role="tablist">
+                        <button type="button" class="af-pill active" data-af="all" data-i18n="af_all">Global</button>
+                        <button type="button" class="af-pill" data-af="fixed" data-i18n="af_fixed">Fixes</button>
+                        <button type="button" class="af-pill" data-af="variable" data-i18n="af_variable">Variables</button>
+                        <button type="button" class="af-pill" data-af="other" data-i18n="af_other">Altres</button>
+                    </div>
+                </div>
+
+                <div class="analytics-kpi-grid">
+                    <button type="button" id="kpi-savings-card" class="soft-card kpi-box kpi-savings-clickable"
+                        data-i18n-title="kpi_savings_tap_hint" title="Veure evolució d'estalvis">
+                        <div class="kpi-box-head">
+                            <span class="kpi-label" data-i18n="kpi_total_accumulated">Estalvi Acumulat</span>
+                            <span class="kpi-head-icon kpi-icon-emerald kpi-expand-glyph" aria-hidden="true">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
+                                    <polyline points="17 6 23 6 23 12" />
+                                </svg>
+                            </span>
+                        </div>
+                        <strong id="kpi-accumulated-val" class="kpi-value kpi-val-emerald privacy-sensitive">0,00 €</strong>
+                        <span id="kpi-accumulated-sub" class="kpi-sub-note privacy-sensitive"></span>
+                        <div class="kpi-mini-sparkline-frame" aria-hidden="true">
+                            <canvas id="canvas-savings-sparkline" class="kpi-sparkline-canvas"></canvas>
+                        </div>
+                    </button>
+                    <div class="soft-card kpi-box">
+                        <div class="kpi-box-head">
+                            <span class="kpi-label" data-i18n="kpi_daily_avg">Mitjana Diària</span>
+                            <span class="kpi-head-icon kpi-icon-accent" aria-hidden="true">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="3" y="4" width="18" height="18" rx="2" />
+                                    <line x1="16" y1="2" x2="16" y2="6" />
+                                    <line x1="8" y1="2" x2="8" y2="6" />
+                                    <line x1="3" y1="10" x2="21" y2="10" />
+                                </svg>
+                            </span>
+                        </div>
+                        <strong id="kpi-daily-avg-val" class="kpi-value privacy-sensitive">0,00 €/dia</strong>
+                        <span id="kpi-month-spent-val" class="kpi-sub-note privacy-sensitive">Gastat: 0,00 €</span>
+                    </div>
+                </div>
+
+                <!-- GRÀFICA 1: DONUT HORITZONTAL (INTERACCIÓ INLINE) -->
+                <div id="card-chart-donut" class="soft-card chart-card">
+                    <div class="chart-card-header">
+                        <div class="chart-title-cluster">
+                            <span class="chart-title-dot" aria-hidden="true"></span>
+                            <h3 class="chart-title" data-i18n="chart_donut_title">Distribució per Categoria</h3>
+                        </div>
+                        <div class="chart-header-meta">
+                            <span id="donut-total-badge" class="badge-tag nowrap-pill privacy-sensitive">Total: 0,00 €</span>
+                        </div>
+                    </div>
+                    <div class="segmented-control chart-mini-segmented" id="donut-mode-selector">
+                        <button type="button" class="seg-btn active" data-donut-mode="month"
+                            data-i18n="donut_mode_month">Pressupost del Mes</button>
+                        <button type="button" class="seg-btn" data-donut-mode="all" data-i18n="donut_mode_all">Despesa Total (+Metes/Regals)</button>
+                    </div>
+                    <div class="donut-chart-wrapper">
+                        <div class="donut-canvas-stage">
+                            <canvas id="canvas-donut-chart" class="hidpi-canvas-donut"></canvas>
+                        </div>
+                        <div id="donut-legend" class="chart-legend-list"></div>
+                    </div>
+                    <div id="donut-selected-info-pill" class="donut-selected-pill hidden"></div>
+                </div>
+
+                <!-- GRÀFICA 2: EXECUCIÓ I RITME PER CATEGORIA -->
+                <div id="card-chart-pace" class="soft-card chart-card">
+                    <div class="chart-card-header">
+                        <h3 class="chart-title" data-i18n="chart_bars_title">Execució i Ritme per Categoria</h3>
+                        <span id="pace-day-indicator" class="badge-tag nowrap-pill" data-i18n="pace_day_default">Dia 1</span>
+                    </div>
+                    <p class="small-muted chart-subtitle" data-i18n="chart_bars_subtitle">
+                        Compara el gastat amb el límit de cada categoria. La marca vertical indica el punt teòric d'avui
+                        dins del teu cicle mensual.
+                    </p>
+                    <div id="budget-vs-spent-bars" class="comparative-bars-container"></div>
+                </div>
+
+                <!-- GRÀFICA 3: COSTOS MENSUALS (6 MESOS — INLINE) -->
+                <div id="card-chart-history" class="soft-card chart-card">
+                    <div class="chart-card-header">
+                        <div class="chart-title-cluster">
+                            <span class="chart-title-icon" aria-hidden="true">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="18" y1="20" x2="18" y2="10" />
+                                    <line x1="12" y1="20" x2="12" y2="4" />
+                                    <line x1="6" y1="20" x2="6" y2="14" />
+                                </svg>
+                            </span>
+                            <h3 class="chart-title" data-i18n="chart_history_title">Costos Mensuals (6 Mesos)</h3>
+                        </div>
+                        <div class="chart-header-meta">
+                            <span id="history-avg-badge" class="badge-tag nowrap-pill privacy-sensitive">Mitj: 0,00 €</span>
+                        </div>
+                    </div>
+                    <canvas id="canvas-history-chart" class="hidpi-canvas-history"></canvas>
+                    <div id="history-trend-pill" class="history-trend-pill">
+                        <div class="history-trend-left">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                                <polyline points="22 4 12 14.01 9 11.01" />
+                            </svg>
+                            <span id="history-trend-text">Evolució mensual</span>
+                        </div>
+                        <button type="button" id="btn-toggle-history-details" class="history-trend-cta"
+                            data-i18n="btn_view_details">Veure detalls</button>
+                    </div>
+                    <div id="history-selected-month-detail" class="history-month-detail-box hidden"></div>
+                    <div id="months-history-list" class="mini-history-list hidden" style="margin-top: 10px;"></div>
+                </div>
+
+                <!-- TARGETA INSIGHT D'ESTALVI (ÚLTIM ELEMENT) -->
+                <div id="analytics-insight-card" class="analytics-insight-card">
+                    <div class="insight-icon-orb" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 18h6" />
+                            <path d="M10 22h4" />
+                            <path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14" />
+                        </svg>
+                    </div>
+                    <div class="insight-body">
+                        <span class="insight-kicker" data-i18n="analytics_insight_title">CONSELL D'ESTALVI</span>
+                        <p id="analytics-insight-text" class="insight-text"></p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PESTANYA 4: CONSELLS (FORMAT EDITORIAL STITCH) -->
+            <section id="tab-advisor" class="tab-page hidden">
+                <div class="advisor-stitch-header">
+                    <div class="advisor-kicker-row">
+                        <span class="advisor-kicker-pill">
+                            <span class="advisor-pulse-dot" aria-hidden="true"></span>
+                            <span data-i18n="advisor_kicker">CONSELLS INTEL·LIGENTS</span>
+                        </span>
+                        <span id="advisor-month-label" class="advisor-header-month"></span>
+                    </div>
+                    <div class="advisor-title-row">
+                        <div class="label-with-help">
+                            <h2 class="section-title advisor-page-title" data-i18n="title_advisor_tab">Consells Financers</h2>
+                            <button type="button" class="help-q-btn advisor-help-btn" data-help="help_advisor"
+                                data-i18n-aria-label="aria_help" aria-label="Ajuda">?</button>
+                        </div>
+                    </div>
+                    <p class="advisor-page-sub" data-i18n="advisor_subtitle">Optimització basada en la teva cadència de despesa dels últims cicles.</p>
+                </div>
+                <div id="advisor-tab-content"></div>
+            </section>
+
+        </main>
+
+        <!-- BARRA DE NAVEGACIÓ INFERIOR FLOTANT (FLOATING CAPSULE DOCK) -->
+        <nav class="bottom-nav">
+            <button type="button" class="nav-item active" data-target="tab-home">
+                <span class="nav-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="7" height="9" rx="2" />
+                        <rect x="14" y="3" width="7" height="5" rx="2" />
+                        <rect x="14" y="12" width="7" height="9" rx="2" />
+                        <rect x="3" y="16" width="7" height="5" rx="2" />
+                    </svg>
+                </span>
+                <span class="nav-label" data-i18n="nav_home">Categories</span>
+            </button>
+
+            <button type="button" class="nav-item" data-target="tab-timeline">
+                <span class="nav-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9" />
+                        <polyline points="12 7 12 12 15.5 14" />
+                    </svg>
+                </span>
+                <span class="nav-label" data-i18n="nav_timeline">Cronograma</span>
+            </button>
+
+            <div class="fab-center-holder">
+                <button type="button" id="btn-quick-expense" class="fab-add-btn" data-i18n-aria-label="aria_add_movement" aria-label="Afegir moviment">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+                        stroke-linecap="round">
+                        <line x1="12" y1="5" x2="12" y2="19" />
+                        <line x1="5" y1="12" x2="19" y2="12" />
+                    </svg>
+                </button>
+            </div>
+
+            <button type="button" class="nav-item" data-target="tab-analytics">
+                <span class="nav-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="20" x2="18" y2="10" />
+                        <line x1="12" y1="20" x2="12" y2="4" />
+                        <line x1="6" y1="20" x2="6" y2="14" />
+                    </svg>
+                </span>
+                <span class="nav-label" data-i18n="nav_analytics">Gràfiques</span>
+            </button>
+
+            <button type="button" class="nav-item" data-target="tab-advisor" id="btn-bottom-advisor">
+                <span class="nav-icon nav-icon-badge-wrap">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 18h6" />
+                        <path d="M10 22h4" />
+                        <path
+                            d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14" />
+                    </svg>
+                    <span id="nav-advisor-dot" class="nav-alert-dot hidden"></span>
+                </span>
+                <span class="nav-label" data-i18n="nav_advisor">Consells</span>
+            </button>
+        </nav>
+
+    </div>
+
+    <!-- =========================================================
+       3. MENÚ LATERAL (STITCH LIQUID-GLASS GROUPED DRAWER)
+       ========================================================= -->
+    <div id="drawer-overlay" class="drawer-overlay hidden"></div>
+    <aside id="side-drawer" class="side-drawer">
+        <div class="drawer-top-glint" aria-hidden="true"></div>
+
+        <div class="drawer-scroll-body">
+            <div class="drawer-header">
+                <div class="drawer-title-cluster">
+                    <span class="drawer-header-icon" aria-hidden="true">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="4" y1="21" x2="4" y2="14" />
+                            <line x1="4" y1="10" x2="4" y2="3" />
+                            <line x1="12" y1="21" x2="12" y2="12" />
+                            <line x1="12" y1="8" x2="12" y2="3" />
+                            <line x1="20" y1="21" x2="20" y2="16" />
+                            <line x1="20" y1="12" x2="20" y2="3" />
+                            <line x1="1" y1="14" x2="7" y2="14" />
+                            <line x1="9" y1="8" x2="15" y2="8" />
+                            <line x1="17" y1="16" x2="23" y2="16" />
+                        </svg>
+                    </span>
+                    <h2 class="drawer-title" data-i18n="settings_title">Configuració</h2>
+                </div>
+                <button type="button" id="btn-close-drawer" class="icon-btn drawer-close-btn"
+                    data-i18n-aria-label="aria_close" aria-label="Tancar">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Barra compacta d'identitat d'usuari (ÚNIC accés al perfil) -->
+            <button type="button" id="btn-drawer-profile" class="user-profile-summary drawer-user-bar">
+                <div class="user-avatar" id="drawer-user-avatar">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round">
+                        <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                        <circle cx="12" cy="7" r="4" />
+                    </svg>
+                </div>
+                <div class="drawer-user-meta">
+                    <strong id="drawer-user-name">Usuari</strong>
+                    <p id="drawer-user-bday" class="drawer-user-bday">--/--/----</p>
+                </div>
+                <svg class="svc-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                    <polyline points="9 18 15 12 9 6" />
+                </svg>
+            </button>
+
+            <!-- GRUP 1: APARENÇA -->
+            <section class="drawer-section">
+                <span class="drawer-section-label" data-i18n="drawer_group_appearance">APARENÇA</span>
+                <div class="frosted-group-card">
+                    <button type="button" class="settings-visual-card drawer-row-btn" id="btn-drawer-personalization">
+                        <div class="svc-icon-box">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+                                <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+                                <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+                                <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+                                <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+                            </svg>
+                        </div>
+                        <span class="drawer-row-label" data-i18n="drawer_theme_visual">Tema visual</span>
+                        <span class="drawer-row-right">
+                            <span id="drawer-current-theme-val" class="drawer-row-val">Hivern Polar</span>
+                            <svg class="svc-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                                <polyline points="9 18 15 12 9 6" />
+                            </svg>
+                        </span>
+                    </button>
+
+                    <div class="drawer-inline-row">
+                        <div class="drawer-inline-left">
+                            <div class="svc-icon-box">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="10" />
+                                    <line x1="2" y1="12" x2="22" y2="12" />
+                                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                                </svg>
+                            </div>
+                            <span class="drawer-row-label" data-i18n="label_language">Idioma</span>
+                        </div>
+                        <div class="segmented-control drawer-lang-mini" id="drawer-lang-selector">
+                            <button type="button" class="seg-btn active" data-lang="ca">CA</button>
+                            <button type="button" class="seg-btn" data-lang="es">ES</button>
+                            <button type="button" class="seg-btn" data-lang="en">EN</button>
+                        </div>
+                    </div>
+
+                    <div class="drawer-inline-row">
+                        <div class="drawer-inline-left">
+                            <div class="svc-icon-box">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="9" />
+                                    <path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none" />
+                                </svg>
+                            </div>
+                            <span class="drawer-row-label" data-i18n="drawer_menu_tone">Estil de menús</span>
+                        </div>
+                        <div class="segmented-control drawer-lang-mini" id="drawer-menu-tone-toggle">
+                            <button type="button" class="seg-btn active" data-menu-tone="auto" data-i18n="menu_tone_auto">Auto</button>
+                            <button type="button" class="seg-btn" data-menu-tone="dark" data-i18n="menu_tone_dark">Fosc</button>
+                            <button type="button" class="seg-btn" data-menu-tone="light" data-i18n="menu_tone_light">Clar</button>
+                        </div>
+                    </div>
+
+                    <label class="drawer-inline-row drawer-switch-row" for="drawer-privacy-toggle">
+                        <div class="drawer-inline-left">
+                            <div class="svc-icon-box">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                                    <circle cx="12" cy="12" r="3" />
+                                </svg>
+                            </div>
+                            <span class="drawer-row-label" data-i18n="title_privacy_mode">Mode privacitat</span>
+                        </div>
+                        <input type="checkbox" id="drawer-privacy-toggle" class="ios-switch drawer-toggle-switch" />
+                    </label>
+                </div>
+            </section>
+
+            <!-- GRUP 2: PRESSUPOST -->
+            <section class="drawer-section">
+                <span class="drawer-section-label" data-i18n="drawer_group_budget">PRESSUPOST</span>
+                <div class="frosted-group-card">
+                    <button type="button" class="settings-visual-card drawer-row-btn" id="btn-drawer-budget">
+                        <div class="svc-icon-box">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="4" width="18" height="18" rx="2" />
+                                <line x1="16" y1="2" x2="16" y2="6" />
+                                <line x1="8" y1="2" x2="8" y2="6" />
+                                <line x1="3" y1="10" x2="21" y2="10" />
+                            </svg>
+                        </div>
+                        <span class="drawer-row-label" data-i18n="drawer_budget_cycle">Pressupost i cicle</span>
+                        <span class="drawer-row-right">
+                            <span id="drawer-cycle-day-val" class="drawer-row-val">Dia 1</span>
+                            <svg class="svc-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                                <polyline points="9 18 15 12 9 6" />
+                            </svg>
+                        </span>
+                    </button>
+
+                    <button type="button" class="settings-visual-card drawer-row-btn" id="btn-drawer-cats">
+                        <div class="svc-icon-box">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                                <polyline points="2 17 12 22 22 17" />
+                                <polyline points="2 12 12 17 22 12" />
+                            </svg>
+                        </div>
+                        <span class="drawer-row-label" data-i18n="drawer_cats_limits">Categories i límits</span>
+                        <span class="drawer-row-right">
+                            <span id="drawer-cats-count-val" class="drawer-row-val">5</span>
+                            <svg class="svc-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                                <polyline points="9 18 15 12 9 6" />
+                            </svg>
+                        </span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- GRUP 3: DADES I SISTEMA -->
+            <section class="drawer-section">
+                <span class="drawer-section-label" data-i18n="drawer_group_system">DADES I SISTEMA</span>
+                <div class="frosted-group-card">
+                    <button type="button" class="settings-visual-card drawer-row-btn" id="btn-drawer-notifs">
+                        <div class="svc-icon-box">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                            </svg>
+                        </div>
+                        <span class="drawer-row-label" data-i18n="cfg_notifications">Notificacions i alertes</span>
+                        <span class="drawer-row-right">
+                            <svg class="svc-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                                <polyline points="9 18 15 12 9 6" />
+                            </svg>
+                        </span>
+                    </button>
+
+                    <button type="button" class="settings-visual-card drawer-row-btn" id="btn-drawer-backup">
+                        <div class="svc-icon-box">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                <polyline points="7 10 12 15 17 10" />
+                                <line x1="12" y1="15" x2="12" y2="3" />
+                            </svg>
+                        </div>
+                        <span class="drawer-row-label" data-i18n="drawer_export_backup">Exportar dades / Còpia</span>
+                        <span class="drawer-row-right">
+                            <svg class="svc-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                                <polyline points="9 18 15 12 9 6" />
+                            </svg>
+                        </span>
+                    </button>
+
+                    <button type="button" class="settings-visual-card drawer-row-btn" id="btn-drawer-bug-report">
+                        <div class="svc-icon-box">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 12a8.5 8.5 0 0 1-12.5 7.5L3 21l1.5-5.5A8.5 8.5 0 1 1 21 12Z" />
+                                <path d="m12 7.5.85 2.4 2.4.85-2.4.85-.85 2.4-.85-2.4-2.4-.85 2.4-.85.85-2.4Z" />
+                            </svg>
+                        </div>
+                        <span class="drawer-row-label" data-i18n="drawer_bug_report">Errors i idees</span>
+                        <span class="drawer-row-right">
+                            <svg class="svc-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                                <polyline points="9 18 15 12 9 6" />
+                            </svg>
+                        </span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Targeta de seguretat local -->
+            <div class="drawer-trust-card">
+                <span class="drawer-trust-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                    </svg>
+                </span>
+                <p data-i18n="drawer_security_note">Les teves dades es desen localment al dispositiu, 100% privades i fora de línia.</p>
+            </div>
+        </div>
+
+        <footer class="drawer-footer">
+            <div class="drawer-footer-brand">
+                <span>Finances &amp; Estalvis</span>
+                <span class="drawer-footer-dot" aria-hidden="true"></span>
+                <span class="drawer-footer-ver">v4.0</span>
+            </div>
+        </footer>
+    </aside>
+
+    <!-- =========================================================
+       4. MODALS I BOTTOM SHEETS PROPIS
+       ========================================================= -->
+
+    <!-- MODAL A: REGISTRAR O EDITAR MOVIMENT (STITCH BOTTOM SHEET) -->
+    <div id="modal-add-expense" class="modal-backdrop hidden">
+        <div class="bottom-sheet expense-stitch-sheet">
+            <div class="sheet-drag-handle" aria-hidden="true"><span></span></div>
+            <div class="sheet-header">
+                <h3 id="modal-expense-title" data-i18n="modal_add_expense_title">Nou Moviment</h3>
+                <button type="button" class="icon-btn close-modal sheet-close-circle" data-i18n-aria-label="aria_close" aria-label="Tancar">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+            <form id="form-add-expense">
+                <input type="hidden" id="expense-mode" value="regular" />
+                <input type="hidden" id="expense-edit-id" value="" />
+                <div id="expense-repeat-notice" class="expense-repeat-notice hidden"></div>
+                <div class="expense-hero-amount-wrap">
+                    <span class="expense-amount-kicker" data-i18n="label_amount_register">IMPORT DEL REGISTRE</span>
+                    <div class="big-input-wrapper expense-big-amount">
+                        <input type="text" id="expense-amount" class="big-currency-input"
+                            data-i18n-placeholder="ph_expense_amount" placeholder="0,00"
+                            inputmode="text" autocomplete="off" required />
+                        <span class="currency-symbol">€</span>
+                    </div>
+                </div>
+                <div id="expense-calc-preview" class="calc-preview-pill hidden"></div>
+
+                <div class="form-group" id="expense-goal-funding-group">
+                    <div class="label-with-help">
+                        <label data-i18n="label_payment_source">D'on surten aquests diners?</label>
+                        <button type="button" class="help-q-btn" data-help="help_savings_goals"
+                            data-i18n-aria-label="aria_help" aria-label="Ajuda">?</button>
+                    </div>
+                    <select id="expense-goal-source" class="soft-input"></select>
+                </div>
+
+                <div class="form-group" id="expense-category-group">
+                    <label class="expense-section-kicker" data-i18n="label_select_category">CATEGORIA</label>
+                    <div id="expense-category-pills" class="category-pills-selector expense-cats-2col"></div>
+                </div>
+
+                <div class="form-group hidden" id="expense-irregular-source-group">
+                    <label data-i18n="label_deduct_from">Origen del descompte</label>
+                    <select id="expense-deduct-source" class="soft-input">
+                        <option value="month" data-i18n="deduct_from_month">Del marge disponible d'aquest mes</option>
+                        <option value="savings" data-i18n="deduct_from_savings">Dels Estalvis Acumulats Lliures</option>
+                    </select>
+                </div>
+
+                <div class="form-group hidden" id="expense-planned-pending-group">
+                    <label class="shared-toggle-box">
+                        <span data-i18n="label_planned_pending">Anotar com a Pendent d'executar aquest mes</span>
+                        <input type="checkbox" id="expense-is-pending" class="ios-switch" />
+                    </label>
+                </div>
+
+                <div class="form-group">
+                    <label data-i18n="label_concept">Concepte</label>
+                    <input type="text" id="expense-note" class="soft-input expense-detail-field"
+                        data-i18n-placeholder="ph_expense_note" placeholder="Toca un suggeriment o escriu..." />
+                    <div id="expense-quick-chips" class="quick-chips-row"></div>
+                </div>
+
+                <div class="form-group" id="expense-tag-group">
+                    <label data-i18n="label_event_tag">Etiqueta d'esdeveniment (Opcional, ex: #ViatgeNadal)</label>
+                    <input type="text" id="expense-tag" class="soft-input expense-detail-field"
+                        data-i18n-placeholder="ph_expense_tag" placeholder="#ViatgeNadal, #Aniversari..." />
+                    <div id="expense-existing-tags-chips" class="quick-chips-row"></div>
+                </div>
+
+                <div class="two-col-grid">
+                    <div class="form-group">
+                        <label data-i18n="label_date">Data</label>
+                        <input type="date" id="expense-date" class="soft-input expense-detail-field" required />
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="label_time">Hora</label>
+                        <input type="time" id="expense-time" class="soft-input expense-detail-field" required />
+                    </div>
+                </div>
+
+                <div class="form-group" id="expense-shared-group">
+                    <div class="shared-toggle-box">
+                        <div class="label-with-help">
+                            <span data-i18n="label_shared_expense">Cost compartit / Bizum pendent</span>
+                            <button type="button" class="help-q-btn" data-help="help_shared_cost"
+                                data-i18n-aria-label="aria_help" aria-label="Ajuda">?</button>
+                        </div>
+                        <input type="checkbox" id="expense-is-shared" class="ios-switch" />
+                    </div>
+                </div>
+
+                <div class="modal-submit-actions-row">
+                    <button type="button" id="btn-delete-expense-modal" class="btn-danger-solid hidden"
+                        data-i18n="btn_delete" data-i18n-title="title_delete_movement" title="Esborrar aquest moviment">
+                        Esborrar
+                    </button>
+                    <button type="button" id="btn-repeat-expense-modal" class="btn-secondary-soft btn-repeat-modal hidden"
+                        data-i18n-title="btn_repeat_tx_title" title="Repetir moviment avui">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="17 1 21 5 17 9" />
+                            <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+                            <polyline points="7 23 3 19 7 15" />
+                            <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+                        </svg>
+                        <span data-i18n="btn_repeat_movement">Repetir</span>
+                    </button>
+                    <button type="submit" class="btn-primary-accent btn-liquid-cta" style="flex:1;"
+                        data-i18n="btn_save_movement">Desar Moviment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL B: DETALL DE CATEGORIA -->
+    <div id="modal-category-detail" class="modal-backdrop hidden">
+        <div class="bottom-sheet">
+            <div class="sheet-header">
+                <div class="sheet-title-with-emoji">
+                    <span id="detail-cat-emoji" class="cat-emoji-lg">🍔</span>
+                    <div>
+                        <h3 id="detail-cat-name" data-i18n="label_select_category">Categoria</h3>
+                        <p id="detail-cat-subtitle" class="small-muted privacy-sensitive">0,00 € / 0,00 €</p>
+                    </div>
+                </div>
+                <button type="button" class="icon-btn close-modal" data-i18n-aria-label="aria_close" aria-label="Tancar">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+
+            <div id="detail-periodic-section" class="hidden" style="margin-bottom: 14px;">
+                <div class="periodic-explainer-banner">
+                    <span id="detail-periodic-progress-text" data-i18n="detail_periodic_default_info">La barra avança segons els dies programats de cada
+                        subscripció dins del cicle.</span>
+                </div>
+                <div class="section-header-row" style="margin-top: 12px;">
+                    <div class="label-with-help">
+                        <strong class="small-muted" data-i18n="periodic_scheduled_list">Subscripcions i Costos Periòdics
+                            Mensuals:</strong>
+                        <button type="button" class="help-q-btn" data-help="help_periodic_costs"
+                            data-i18n-aria-label="aria_help" aria-label="Ajuda">?</button>
+                    </div>
+                </div>
+                <div id="detail-periodic-items" class="mini-history-list"></div>
+                <button type="button" id="btn-detail-add-periodic" class="btn-primary-accent full-width"
+                    style="margin-top: 14px;" data-i18n="btn_add_periodic">
+                    + Afegir Cost Periòdic
+                </button>
+            </div>
+
+            <div id="detail-regular-movements-section">
+                <div id="detail-goal-spent-banner" class="periodic-explainer-banner hidden" style="margin-bottom:10px;">
+                </div>
+                <div class="section-header-row" style="margin-bottom:6px;">
+                    <strong class="small-muted" data-i18n="category_movements_month">Moviments registrats en aquest
+                        cicle:</strong>
+                </div>
+                <input type="search" id="detail-tx-search" class="soft-input search-input-sm"
+                    data-i18n-placeholder="ph_detail_tx_search" placeholder="Cerca per concepte, #etiqueta o import..." />
+                <div id="detail-cat-transactions" class="mini-history-list"></div>
+
+                <div style="margin-top: 16px;">
+                    <button type="button" id="btn-add-from-detail" class="btn-primary-accent full-width"
+                        data-i18n="btn_add_cost_here">
+                        + Afegir despesa aquí
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL C: INGRÉS PUNTUAL D'AQUEST MES -->
+    <div id="modal-extra-income" class="modal-backdrop hidden">
+        <div class="bottom-sheet">
+            <div class="sheet-header">
+                <h3 data-i18n="modal_extra_income_title">Ingrés Puntual del Mes</h3>
+                <button type="button" class="icon-btn close-modal" data-i18n-aria-label="aria_close" aria-label="Tancar">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+            <p class="small-muted" data-i18n="modal_extra_income_desc">
+                Incrementa el pressupost només per a aquest mes, reparteix-lo proporcionalment o envia'l directe als
+                estalvis.
+            </p>
+            <form id="form-extra-income">
+                <div class="big-input-wrapper">
+                    <input type="text" id="extra-income-amount" class="big-currency-input" data-i18n-placeholder="ph_expense_amount" placeholder="0.00 o 12+5"
+                        inputmode="text" autocomplete="off" required />
+                    <span class="currency-symbol">€</span>
+                </div>
+                <div id="extra-income-calc-preview" class="calc-preview-pill hidden"></div>
+                <div class="form-group">
+                    <label data-i18n="label_extra_destination">Destinació de l'ingrés</label>
+                    <select id="extra-income-target" class="soft-input"></select>
+                </div>
+                <button type="submit" class="btn-primary-accent full-width" style="margin-top:14px;"
+                    data-i18n="btn_apply_this_month">Aplicar</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL D: PANELL DE CONFIGURACIÓ I PERSONALITZACIÓ -->
+    <div id="modal-settings-panel" class="modal-backdrop hidden">
+        <div class="bottom-sheet tall-sheet">
+            <div class="sheet-header">
+                <h3 id="settings-modal-title" data-i18n="settings_title">Configuració</h3>
+                <button type="button" class="icon-btn close-modal" data-i18n-aria-label="aria_close" aria-label="Tancar">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+            <div id="settings-modal-content" class="settings-modal-body"></div>
+        </div>
+    </div>
+
+    <!-- MODAL E: CREADOR / EDITOR PROPI DE CATEGORIES, METES D'ESTALVI, BIZUM I SELECTOR DE MESOS -->
+    <div id="modal-custom-creator" class="modal-backdrop hidden">
+        <div class="bottom-sheet" id="custom-creator-sheet"></div>
+    </div>
+
+    <!-- MODAL F: AVÍS INTEL·LIGENT I EXPLICACIONS D'AJUDA (?) -->
+    <div id="smart-alert-modal" class="modal-backdrop hidden">
+        <div class="bottom-sheet center-dialog">
+            <div id="smart-alert-icon" class="onboarding-hero-icon" style="margin: 0 auto 12px auto;"></div>
+            <h3 id="smart-alert-title" data-i18n="smart_alert_default_title">Informació</h3>
+            <p id="smart-alert-message" class="subtitle" style="margin: 10px 0 18px 0;"></p>
+            <div id="smart-alert-extra-actions" style="margin-bottom: 10px;"></div>
+            <button type="button" id="btn-smart-alert-ok" class="btn-primary-accent full-width" data-i18n="btn_ok">Entesos</button>
+        </div>
+    </div>
+
+    <!-- MODAL G: RESUM MENSUAL GAMIFICAT ESTIL "WRAPPED" (CRYSTAL LIQUID-GLASS) -->
+    <div id="wrapped-modal" class="wrapped-backdrop hidden">
+        <div class="wrapped-card-inner">
+            <div class="wrapped-sparkle-icon" aria-hidden="true">
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path
+                        d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z" />
+                </svg>
+            </div>
+            <span id="wrapped-month-badge" class="wrapped-pill-tag" data-i18n="wrapped_badge">RESUM MENSUAL WRAPPED</span>
+            <h1 id="wrapped-main-title" class="wrapped-title" data-i18n="wrapped_title">Mes Completat!</h1>
+            <p id="wrapped-subtitle" class="wrapped-sub" data-i18n="wrapped_subtitle">Total sumat a la teva guardiola d'Estalvis Acumulats:</p>
+            <div id="wrapped-saved-amount" class="wrapped-big-number privacy-sensitive">+0,00 €</div>
+            <div id="wrapped-kpi-grid" class="wrapped-kpi-grid">
+                <div class="wrapped-kpi-tile">
+                    <span class="wrapped-kpi-label" data-i18n="wrapped_total_spent_label">Total Gastat</span>
+                    <strong id="wrapped-total-spent-val" class="wrapped-kpi-val privacy-sensitive">0,00 €</strong>
+                </div>
+                <div class="wrapped-kpi-tile">
+                    <span class="wrapped-kpi-label" data-i18n="wrapped_savings_rate_label">Taxa d'Estalvi</span>
+                    <strong id="wrapped-savings-rate-val" class="wrapped-kpi-val privacy-sensitive">0%</strong>
+                </div>
+            </div>
+            <div id="wrapped-goals-distribution" class="wrapped-highlight-box hidden"></div>
+            <div id="wrapped-best-cat-box" class="wrapped-highlight-box">
+                <span class="wrapped-highlight-label" data-i18n="wrapped_best_cat_label">CATEGORIA MÉS EFICIENT DEL
+                    MES</span>
+                <strong id="wrapped-best-cat-name" class="wrapped-highlight-value">-</strong>
+            </div>
+            <button type="button" id="btn-close-wrapped" class="btn-wrapped-continue" data-i18n="btn_close_wrapped">Començar el nou mes</button>
+        </div>
+    </div>
+
+    <!-- MODAL H: DETALL FLOTANT DE GRÀFICA (ANÀLISI) -->
+    <div id="modal-chart-detail" class="modal-backdrop chart-blur-backdrop hidden" role="dialog" aria-modal="true"
+        aria-labelledby="chart-modal-title">
+        <div class="floating-chart-dialog">
+            <div class="sheet-header chart-modal-header">
+                <div class="chart-modal-titles">
+                    <h3 id="chart-modal-title" data-i18n="chart_modal_title">Detall de Gràfica</h3>
+                    <p id="chart-modal-subtitle" class="small-muted"></p>
+                </div>
+                <button type="button" id="btn-close-chart-modal" class="icon-btn close-modal"
+                    data-i18n-aria-label="aria_close" aria-label="Tancar">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+            <div id="chart-modal-controls" class="chart-modal-controls"></div>
+            <div class="chart-modal-canvas-wrap">
+                <canvas id="canvas-modal-chart" class="hidpi-canvas-modal"></canvas>
+            </div>
+            <div id="chart-modal-details" class="mini-history-list chart-modal-details"></div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
