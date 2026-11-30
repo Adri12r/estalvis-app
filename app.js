@@ -7,6 +7,33 @@ const STORAGE_KEY = 'estalvis_app_v5_state';
 const CURRENT_SCHEMA_VERSION = '5.5';
 const APP_IDENTIFIER = 'estalvis_fintech_pwa';
 
+/* --- 0. DETECCIÓ DE PLATAFORMA (iOS / ANDROID / DESKTOP) I MODE STANDALONE --- */
+function detectPlatformOS() {
+    const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+    const platform = (typeof navigator !== 'undefined' && navigator.platform) || '';
+    const maxTouch = (typeof navigator !== 'undefined' && Number(navigator.maxTouchPoints || 0)) || 0;
+    if (/iPad|iPhone|iPod/.test(ua) || (platform === 'MacIntel' && maxTouch > 1)) {
+        return 'ios';
+    }
+    if (/Android/i.test(ua)) {
+        return 'android';
+    }
+    return 'desktop';
+}
+
+function applyPlatformAttributes() {
+    if (typeof document === 'undefined' || !document.documentElement) return { os: 'desktop', isStandalone: false };
+    const os = detectPlatformOS();
+    const isStandalone = Boolean(
+        (typeof window !== 'undefined' && window.navigator && window.navigator.standalone) ||
+        (typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches)
+    );
+    document.documentElement.setAttribute('data-os', os);
+    document.documentElement.setAttribute('data-standalone', isStandalone ? 'true' : 'false');
+    return { os, isStandalone };
+}
+applyPlatformAttributes();
+
 /* --- 1. ICONOGRAFIA VECTORIAL UNIFICADA (LUCIDE SVG) --- */
 const SVG_ICONS = {
     eyeOpen: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`,
@@ -20,6 +47,8 @@ const SVG_ICONS = {
     sparkles: `<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z"/></svg>`,
     alert: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
     check: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`,
+    thumbsUp: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>`,
+    thumbsDown: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></svg>`,
     info: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`,
     bulb: `<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>`,
     repeat: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`,
@@ -422,6 +451,191 @@ const I18N = {
         wrapped_savings_rate: "Taxa d'Estalvi",
         wrapped_total_spent_label: "Total Gastat",
         wrapped_savings_rate_label: "Taxa d'Estalvi",
+        drawer_news: "Novetats i avisos",
+        news_modal_title: "Novetats i avisos",
+        news_btn_refresh: "Comprovar",
+        news_btn_close: "Entesos",
+        news_empty: "Ara mateix no hi ha cap avís nou. Quan hi hagi actualitzacions o nous temes, els veuràs aquí.",
+        news_checking: "Comprovant novetats...",
+        news_offline: "Sense connexió. Es mostren els darrers avisos desats.",
+        news_type_actualitzacio: "Actualització",
+        news_type_tema: "Nou Tema",
+        news_type_avis: "Avís",
+        news_type_novetat: "Novetat",
+        sw_update_title: "Nova versió disponible",
+        sw_update_desc: "Desa una còpia per seguretat abans d'aplicar les millores.",
+        sw_update_btn: "Actualitzar",
+        sw_update_backup_btn: "Còpia",
+        cat_uncategorized_name: "Sense categoria",
+        cat_uncategorized_pill: "Sense categoria (puntual)",
+        cfg_backup_reminder_toggle: "Avís automàtic de còpia de seguretat (cada 30 dies)",
+        backup_rem_title: "Recordatori de còpia de seguretat",
+        backup_rem_msg: "Fa {days} dies de la teva última còpia de seguretat. Desa un arxiu JSON per mantenir totes les teves dades sempre protegides.",
+        backup_rem_btn: "Desar còpia ara",
+        adv_date_tip: "Consell: registra cada despesa en la seva data real perquè els patrons i diagnòstics siguin el màxim de precisos.",
+        adv_patterns_title: "Els teus Patrons",
+        adv_pat_badge_alert: "Atenció",
+        adv_pat_badge_info: "Informatiu",
+        adv_pat_badge_positive: "Bona ratxa",
+        adv_pat_ant_title: "Costos formiga detectats",
+        adv_pat_ant_desc: "Has acumulat {count} petites despeses (≤ 10 €) que sumen {total}. Reduir-ne un parell per setmana et donaria marge extra.",
+        adv_pat_seasonal_title: "Despesa irregular o per temporades ({cat})",
+        adv_pat_seasonal_desc: "Aquesta categoria alterna mesos alts ({max}) i mesos baixos ({min}). És un comportament normal per temporades: valora-la millor amb la mitjana de 3 mesos ({mean}) sense alarmar-te.",
+        adv_pat_weekend_title: "Patró de cap de setmana",
+        adv_pat_weekend_desc: "El {pct}% de les teves despeses habituals es concentren entre divendres i diumenge. Dada purament informativa sobre el teu ritme setmanal.",
+        adv_pat_early_title: "Concentració a l'inici del cicle",
+        adv_pat_early_desc: "El {pct}% de la despesa mensual es concentra en els primers 10 dies del cicle. Reservar marge per a la segona quinzena ajuda a mantenir estabilitat.",
+        adv_pat_fixed_title: "Pes dels costos fixos / periòdics",
+        adv_pat_fixed_desc: "Les teves quotes i subscripcions periòdiques representen el {pct}% ({amount}) del teu pressupost base mensual.",
+        adv_pat_streak_title: "Ratxa d'estalvi positiu",
+        adv_pat_streak_desc: "Portes {months} mesos tancats consecutius estalviant en positiu. Gran constància financera!",
+        adv_goal_proj_title: "Projecció de Meta",
+        adv_goal_proj_text: "Si estalvies {extra} més els pròxims 3 mesos, t'acostaràs a «{goal}» aproximadament {months} mes(os) abans.",
+        adv_fb_title: "T'ha estat útil aquest diagnòstic?",
+        adv_fb_useful: "Útil",
+        adv_fb_inaccurate: "Poc acurat",
+        adv_fb_note_ph: "Comentari breu opcional...",
+        adv_fb_send: "Enviar",
+        adv_fb_thanks: "Gràcies! La teva opinió ens ajuda a millorar els consells.",
+        adv_card_fb_q: "T'ha estat útil?",
+        adv_card_fb_thanks_short: "Gràcies per la valoració ✓",
+        adv_pat_window_pill: "Base de {n} mesos",
+        adv_pat_drift_title: "Tendència a l'alça: {cat}",
+        adv_pat_drift_desc: "Aquesta categoria ha pujat {months} mesos seguits (de {first} a {last}). Convé revisar si el nou ritme encaixa.",
+        adv_pat_outlier_title: "Compra puntual destacada ({cat})",
+        adv_pat_outlier_desc: "Una sola despesa de {amount} representa el {pct}% del mes en {cat}; és un pic puntual, no un mal hàbit diari.",
+        home_uncat_title: "Sense categoria (Puntuals)",
+        home_uncat_sub: "{count} moviments puntuals aquest mes",
+        home_uncat_tap_hint: "Veure a Moviments →",
+        annual_btn_title: "Resum Anual (Wrapped)",
+        annual_btn_sub: "Màxims, mínims, gràfiques i comparació d'anys",
+        annual_modal_title: "Resum Anual",
+        annual_yoy_title: "Comparació respecte al {prevYear}",
+        annual_yoy_none: "Quan tinguis dades de més d'un any, aquí veuràs la comparació any contra any.",
+        annual_kpi_income: "Total Ingressat",
+        annual_kpi_spent: "Total Gastat",
+        annual_kpi_saved: "Total Estalviat",
+        annual_kpi_rate: "Taxa d'Estalvi",
+        annual_kpi_max: "Mes Màxim",
+        annual_kpi_min: "Mes Mínim",
+        annual_chart_title: "Evolució dels 12 Mesos",
+        annual_chart_avg: "Mitjana: {avg}/mes",
+        annual_cats_title: "Rànquing Anual de Categories",
+        annual_cats_empty: "Encara no hi ha despeses registrades aquest any.",
+        annual_hl_title: "Fites i Patrons de l'Any",
+        annual_hl_streak: "Millor ratxa positiva",
+        annual_hl_txs: "Moviments registrats",
+        annual_hl_goals: "Metes completades",
+        annual_hl_ants: "Costos formiga (≤ 10 €)",
+        drawer_tutorial: "Tutorial interactiu",
+        tut_btn_skip: "Ometre",
+        tut_btn_prev: "Enrere",
+        tut_btn_next: "Següent →",
+        tut_btn_start: "Començar!",
+        tut_closed_reminder: "Pots tornar a veure el tutorial sempre que vulguis a Configuració → Tutorial interactiu.",
+        tut_s1_title: "Inici, Barra Superior i Targeta Principal",
+        tut_s1_desc: "Controla tot el teu mes d'un sol cop d'ull des de la pantalla principal.",
+        tut_s1_b1: "La targeta principal mostra el disponible del mes, el % consumit i els costos previstos.",
+        tut_s1_b2: "Prem «+ Ingrés puntual» per sumar diners extra, o l'ull 👁 per ocultar xifres.",
+        tut_s1_b3: "Des de la barra superior canvies de mes, obres Especials (🎁/⚡) o el menú.",
+        tut_s2_title: "Afegir cost (+): Import i Calculadora",
+        tut_s2_desc: "El botó central + integra calculadora i dreceres per apuntar en segons.",
+        tut_s2_b1: "Calculadora integrada: escriu operacions com 12,5+4 directament a l'import.",
+        tut_s2_b2: "Usa els xips ràpids per omplir el concepte en un toc.",
+        tut_s2_b3: "Ajusta la data real de la compra per tenir gràfiques i consells precisos.",
+        tut_s3_title: "Afegir cost (+): Categories o Sense categoria",
+        tut_s3_desc: "Classifica cada despesa o apunta un pagament puntual sense complicacions.",
+        tut_s3_b1: "Tria qualsevol categoria del teu pressupost mensual amb un toc.",
+        tut_s3_b2: "Si és un cost puntual que no encaixa enlloc, tria «Sense categoria (puntual)».",
+        tut_s3_b3: "També pots vincular una compra directament a una Meta d'Estalvi.",
+        tut_s4_title: "Afegir cost (+): Compartit / Bizum",
+        tut_s4_desc: "Avances diners d'un sopar o compra compartida? No distorsionis el teu pressupost.",
+        tut_s4_b1: "Activa l'opció Compartit / Bizum en crear la despesa.",
+        tut_s4_b2: "L'app marca el moviment com a pendent de cobrament.",
+        tut_s4_b3: "Quan et facin el Bizum, liquida l'import tornat i el teu pressupost es reajusta sol.",
+        tut_s5_title: "Categories del Mes i Personalització",
+        tut_s5_desc: "Cada categoria et calcula quant pots gastar cada dia fins a final de cicle.",
+        tut_s5_b1: "Consulta el marge diari (€/dia) i alterna entre vista Llista o Graella.",
+        tut_s5_b2: "Toca qualsevol categoria per veure'n els moviments i afegir-hi despeses.",
+        tut_s5_b3: "Prem «Personalitzar» per crear categories, triar icones/emojis i ajustar límits.",
+        tut_s6_title: "Estalvis Acumulats (Cara Posterior)",
+        tut_s6_desc: "Has girat la targeta en 3D! Aquí veus tot el teu estalvi acumulat.",
+        tut_s6_b1: "Consulta el saldo total estalviat i quant queda lliure sense assignar.",
+        tut_s6_b2: "Revisa l'estalvi previst per al tancament del mes actual.",
+        tut_s6_b3: "Torna a tocar la targeta quan vulguis per tornar al pressupost mensual.",
+        tut_s7_title: "Metes i Sub-guardioles d'Estalvi",
+        tut_s7_desc: "Separa els teus estalvis per objectius reals i segueix-ne el progrés.",
+        tut_s7_b1: "Crea metes (viatges, fons d'emergència, cotxe...) amb icona i color propis.",
+        tut_s7_b2: "Usa «+ Aportar» per moure diners entre l'estalvi lliure i cada meta.",
+        tut_s7_b3: "Configura un % automàtic perquè s'omplin soles a final de mes.",
+        tut_s8_title: "Moviments: Editar, Repetir i Bizums",
+        tut_s8_desc: "Modifica o repeteix qualsevol pagament en segons des de l'historial.",
+        tut_s8_b1: "Toca qualsevol fila per editar l'import, la categoria o eliminar-la.",
+        tut_s8_b2: "Prem «Repetir» per duplicar una compra habitual amb la data d'avui en 1 toc.",
+        tut_s8_b3: "Liquida els Bizums pendents directament des de la llista.",
+        tut_s9_title: "Moviments: Cerca, Filtres i Calendari",
+        tut_s9_desc: "Troba qualsevol despesa i visualitza el teu ritme dia a dia.",
+        tut_s9_b1: "Filtra per text, tipus de moviment, categories, etiquetes o període.",
+        tut_s9_b2: "Canvia a la vista Calendari per veure en quins dies gastes més.",
+        tut_s9_b3: "Anota les compres en la seva data real per aprofitar al màxim el calendari.",
+        tut_s10_title: "Gràfiques: Filtres i Estalvi Acumulat",
+        tut_s10_desc: "Analitza el teu progrés amb filtres en temps real i gràfiques ampliables.",
+        tut_s10_b1: "Filtra tota la pantalla per Global, Fixos, Variables o Altres.",
+        tut_s10_b2: "Toca la targeta d'Estalvi Acumulat per obrir la gràfica flotant detallada.",
+        tut_s10_b3: "Consulta la mitjana diària real i la projecció de final de mes.",
+        tut_s11_title: "Gràfiques: Donut, Ritme i Evolució 6M",
+        tut_s11_desc: "Descobreix on van els diners i compara els darrers 6 mesos.",
+        tut_s11_b1: "Toca el Donut per veure el detall complet per categoria i percentatges.",
+        tut_s11_b2: "La barra de ritme compara el teu consum amb el dia actual del cicle.",
+        tut_s11_b3: "Toca les barres de 6 mesos per comparar mes a mes i tendència.",
+        tut_s12_title: "Especials: Guardiola de Regals",
+        tut_s12_desc: "Un espai separat per als diners que et regalen en aniversaris o festes.",
+        tut_s12_b1: "Aquest saldo és persistent: no es reinicia mai quan tanca el mes.",
+        tut_s12_b2: "Gastar des de la Bossa de Regals no resta del teu pressupost mensual.",
+        tut_s13_title: "Especials: No Regulars i Sense Categoria",
+        tut_s13_desc: "Anota despeses extraordinàries sense distorsionar el teu mes habitual.",
+        tut_s13_b1: "Registra «No Regulars Previstos» (fins i tot com a pendents) o «Imprevistos».",
+        tut_s13_b2: "Pots deixar-los «Sense categoria (puntual)» i decidir si resten del mes o d'estalvis.",
+        tut_s14_title: "Consells: Els teus Patrons i Metes",
+        tut_s14_desc: "Diagnòstic intel·ligent basat en el teu historial real de despeses.",
+        tut_s14_b1: "Detecta costos formiga, pics de temporada (sense alarmar) i patrons de cap de setmana.",
+        tut_s14_b2: "Inclou projeccions suaus per acostar-te abans a les teves Metes d'Estalvi.",
+        tut_s15_title: "Consells: Opinió i Dates Reals",
+        tut_s15_desc: "Ajuda'ns a afinar els consells i mantén les dades sempre fiables.",
+        tut_s15_b1: "Valora cada consell o patró com a Útil o Poc acurat i afegeix un comentari breu si cal.",
+        tut_s15_b2: "Recorda apuntar cada despesa en el seu dia real per obtenir patrons exactes.",
+        tut_clip_uncat: "Sense categoria (puntual)",
+        tut_clip_friend_owes: "Pendent Bizum · 18,00 €",
+        tut_clip_ant: "Costos formiga",
+        tut_clip_weekend: "Cap de setmana",
+        tut_clip_alert: "Atenció",
+        tut_clip_info: "Info",
+        tut_clip_fb_note: "Comentari opcional...",
+        tut_clip_expense: "Despesa",
+        tut_clip_bizum: "Bizum / Compartit",
+        tut_clip_goal_trip: "Viatge",
+        tut_clip_add_goal: "+ Aportar",
+        tut_clip_gifts: "Guardiola Regals",
+        tut_clip_unexpected: "Imprevistos",
+        tut_clip_apply_limit: "Aplicar límit →",
+        tut_clip_potential: "Estalvi potencial",
+        tut_clip_budget: "Pressupost",
+        tut_clip_goals: "Metes",
+        tut_clip_new_tx: "Nou Moviment",
+        tut_clip_savings: "Estalvi Acumulat",
+        tut_clip_themes: "9 Temes",
+        tut_clip_daily: "18,50 €/dia",
+        tut_clip_custom: "Personalitzar",
+        tut_clip_list: "Llista",
+        tut_clip_grid: "Graella",
+        tut_clip_privacy: "Mode Privacitat",
+        tut_clip_auto_month: "Automàtic cada mes",
+        tut_clip_rent: "Lloguer",
+        tut_clip_gym: "Gimnàs",
+        tut_clip_stream: "Streaming",
+        tut_clip_backup: "Còpia JSON",
+        tut_clip_news: "Novetats",
+        tut_clip_ideas: "Idees",
         bug_empty_err: "Escriu una breu descripció abans d'enviar l'avís.",
         onb_periodic_title: "Costos Periòdics / Subscripcions fixes",
         onb_periodic_desc: "Opcional: afegeix quotes o subscripcions mensuals (gimnàs, plataformes, lloguer...) i es restaran automàticament.",
@@ -1141,6 +1355,191 @@ const I18N = {
         wrapped_savings_rate: "Tasa de Ahorro",
         wrapped_total_spent_label: "Total Gastado",
         wrapped_savings_rate_label: "Tasa de Ahorro",
+        drawer_news: "Novedades y avisos",
+        news_modal_title: "Novedades y avisos",
+        news_btn_refresh: "Comprobar",
+        news_btn_close: "Entendido",
+        news_empty: "Ahora mismo no hay ningún aviso nuevo. Cuando haya actualizaciones o nuevos temas, aparecerán aquí.",
+        news_checking: "Comprobando novedades...",
+        news_offline: "Sin conexión. Se muestran los últimos avisos guardados.",
+        news_type_actualitzacio: "Actualización",
+        news_type_tema: "Nuevo Tema",
+        news_type_avis: "Aviso",
+        news_type_novetat: "Novedad",
+        sw_update_title: "Nueva versión disponible",
+        sw_update_desc: "Guarda una copia de seguridad antes de aplicar las mejoras.",
+        sw_update_btn: "Actualizar",
+        sw_update_backup_btn: "Copia",
+        cat_uncategorized_name: "Sin categoría",
+        cat_uncategorized_pill: "Sin categoría (puntual)",
+        cfg_backup_reminder_toggle: "Aviso automático de copia de seguridad (cada 30 días)",
+        backup_rem_title: "Recordatorio de copia de seguridad",
+        backup_rem_msg: "Han pasado {days} días desde tu última copia de seguridad. Guarda un archivo JSON para mantener todos tus datos protegidos.",
+        backup_rem_btn: "Guardar copia ahora",
+        adv_date_tip: "Consejo: registra cada gasto en su fecha real para que los patrones y diagnósticos sean lo más precisos posible.",
+        adv_patterns_title: "Tus Patrones",
+        adv_pat_badge_alert: "Atención",
+        adv_pat_badge_info: "Informativo",
+        adv_pat_badge_positive: "Buena racha",
+        adv_pat_ant_title: "Gastos hormiga detectados",
+        adv_pat_ant_desc: "Has acumulado {count} pequeños gastos (≤ 10 €) que suman {total}. Reducir un par por semana te daría margen extra.",
+        adv_pat_seasonal_title: "Gasto irregular o por temporadas ({cat})",
+        adv_pat_seasonal_desc: "Esta categoría alterna meses altos ({max}) y meses bajos ({min}). Es algo normal por temporadas: valórala con la media de 3 meses ({mean}) sin alarmarte.",
+        adv_pat_weekend_title: "Patrón de fin de semana",
+        adv_pat_weekend_desc: "El {pct}% de tus gastos habituales se concentran entre viernes y domingo. Dato puramente informativo sobre tu ritmo semanal.",
+        adv_pat_early_title: "Concentración al inicio del ciclo",
+        adv_pat_early_desc: "El {pct}% del gasto mensual se concentra en los primeros 10 días del ciclo. Reservar margen para la segunda quincena ayuda a mantener estabilidad.",
+        adv_pat_fixed_title: "Peso de los costes fijos / periódicos",
+        adv_pat_fixed_desc: "Tus cuotas y suscripciones periódicas representan el {pct}% ({amount}) de tu presupuesto base mensual.",
+        adv_pat_streak_title: "Racha de ahorro positivo",
+        adv_pat_streak_desc: "Llevas {months} meses cerrados consecutivos ahorrando en positivo. ¡Gran constancia financiera!",
+        adv_goal_proj_title: "Proyección de Meta",
+        adv_goal_proj_text: "Si ahorras {extra} más los próximos 3 meses, te acercarás a «{goal}» aproximadamente {months} mes(es) antes.",
+        adv_fb_title: "¿Te ha resultado útil este diagnóstico?",
+        adv_fb_useful: "Útil",
+        adv_fb_inaccurate: "Poco preciso",
+        adv_fb_note_ph: "Comentario breve opcional...",
+        adv_fb_send: "Enviar",
+        adv_fb_thanks: "¡Gracias! Tu opinión nos ayuda a mejorar los consejos.",
+        adv_card_fb_q: "¿Te ha sido útil?",
+        adv_card_fb_thanks_short: "Gracias por valorar ✓",
+        adv_pat_window_pill: "Base de {n} meses",
+        adv_pat_drift_title: "Tendencia al alza: {cat}",
+        adv_pat_drift_desc: "Esta categoría ha subido {months} meses seguidos (de {first} a {last}). Conviene revisar si el nuevo ritmo encaja.",
+        adv_pat_outlier_title: "Compra puntual destacada ({cat})",
+        adv_pat_outlier_desc: "Un solo gasto de {amount} representa el {pct}% del mes en {cat}; es un pico puntual, no un mal hábito diario.",
+        home_uncat_title: "Sin categoría (Puntuales)",
+        home_uncat_sub: "{count} movimientos puntuales este mes",
+        home_uncat_tap_hint: "Ver en Movimientos →",
+        annual_btn_title: "Resumen Anual (Wrapped)",
+        annual_btn_sub: "Máximos, mínimos, gráficas y comparación de años",
+        annual_modal_title: "Resumen Anual",
+        annual_yoy_title: "Comparación respecto a {prevYear}",
+        annual_yoy_none: "Cuando tengas datos de más de un año, aquí verás la comparación año contra año.",
+        annual_kpi_income: "Total Ingresado",
+        annual_kpi_spent: "Total Gastado",
+        annual_kpi_saved: "Total Ahorrado",
+        annual_kpi_rate: "Tasa de Ahorro",
+        annual_kpi_max: "Mes Máximo",
+        annual_kpi_min: "Mes Mínimo",
+        annual_chart_title: "Evolución de los 12 Meses",
+        annual_chart_avg: "Media: {avg}/mes",
+        annual_cats_title: "Ranking Anual de Categorías",
+        annual_cats_empty: "Aún no hay gastos registrados este año.",
+        annual_hl_title: "Hitos y Patrones del Año",
+        annual_hl_streak: "Mejor racha positiva",
+        annual_hl_txs: "Movimientos registrados",
+        annual_hl_goals: "Metas completadas",
+        annual_hl_ants: "Gastos hormiga (≤ 10 €)",
+        drawer_tutorial: "Tutorial interactivo",
+        tut_btn_skip: "Omitir",
+        tut_btn_prev: "Atrás",
+        tut_btn_next: "Siguiente →",
+        tut_btn_start: "¡Empezar!",
+        tut_closed_reminder: "Puedes volver a ver el tutorial siempre que quieras en Configuración → Tutorial interactivo.",
+        tut_s1_title: "Inicio, Barra Superior y Tarjeta Principal",
+        tut_s1_desc: "Controla todo tu mes de un vistazo desde la pantalla principal.",
+        tut_s1_b1: "La tarjeta principal muestra el disponible del mes, el % consumido y costes previstos.",
+        tut_s1_b2: "Pulsa «+ Ingreso puntual» para sumar dinero extra, o el ojo 👁 para modo privacidad.",
+        tut_s1_b3: "Desde la barra superior cambias de mes, abres Especiales (🎁/⚡) o el menú.",
+        tut_s2_title: "Añadir gasto (+): Importe y Calculadora",
+        tut_s2_desc: "El botón central + incluye calculadora y accesos rápidos para apuntar al instante.",
+        tut_s2_b1: "Calculadora integrada: escribe operaciones como 12,5+4 directamente en el importe.",
+        tut_s2_b2: "Usa los chips rápidos para rellenar el concepto en un toque.",
+        tut_s2_b3: "Ajusta la fecha real de la compra para tener gráficas y consejos precisos.",
+        tut_s3_title: "Añadir gasto (+): Categorías o Sin categoría",
+        tut_s3_desc: "Clasifica cada gasto o anota un pago puntual sin crear categorías extra.",
+        tut_s3_b1: "Elige cualquier categoría de tu presupuesto mensual con un toque.",
+        tut_s3_b2: "Para un gasto puntual que no encaje, elige «Sin categoría (puntual)».",
+        tut_s3_b3: "También puedes vincular una compra directamente a una Meta de Ahorro.",
+        tut_s4_title: "Añadir gasto (+): Compartido / Bizum",
+        tut_s4_desc: "¿Adelantas dinero de una cena o compra compartida? No distorsiones tu presupuesto.",
+        tut_s4_b1: "Activa la opción Compartido / Bizum al crear el gasto.",
+        tut_s4_b2: "La app marca el movimiento como pendiente de cobro.",
+        tut_s4_b3: "Al recibir el Bizum, liquida el importe devuelto y tu presupuesto se reajusta solo.",
+        tut_s5_title: "Categorías del Mes y Personalización",
+        tut_s5_desc: "Cada categoría calcula cuánto puedes gastar cada día hasta final de ciclo.",
+        tut_s5_b1: "Consulta el margen diario (€/día) y alterna entre vista Lista o Cuadrícula.",
+        tut_s5_b2: "Toca cualquier categoría para ver sus movimientos y añadir gastos.",
+        tut_s5_b3: "Pulsa «Personalizar» para crear categorías, elegir iconos/emojis y ajustar límites.",
+        tut_s6_title: "Ahorros Acumulados (Cara Posterior)",
+        tut_s6_desc: "¡Has girado la tarjeta en 3D! Aquí ves todo tu ahorro acumulado.",
+        tut_s6_b1: "Consulta el saldo total ahorrado y cuánto queda libre sin asignar.",
+        tut_s6_b2: "Revisa el ahorro previsto al cierre del mes actual.",
+        tut_s6_b3: "Vuelve a tocar la tarjeta cuando quieras para regresar al presupuesto mensual.",
+        tut_s7_title: "Metas y Sub-huchas de Ahorro",
+        tut_s7_desc: "Separa tus ahorros por objetivos reales y sigue su progreso.",
+        tut_s7_b1: "Crea metas (viajes, fondo de emergencia, coche...) con icono y color propios.",
+        tut_s7_b2: "Usa «+ Aportar» para mover dinero entre el ahorro libre y cada meta.",
+        tut_s7_b3: "Configura un % automático para que crezcan solas a fin de mes.",
+        tut_s8_title: "Movimientos: Editar, Repetir y Bizums",
+        tut_s8_desc: "Modifica o repite cualquier pago en segundos desde el historial.",
+        tut_s8_b1: "Toca cualquier fila para editar el importe, la categoría o eliminarla.",
+        tut_s8_b2: "Pulsa «Repetir» para duplicar una compra habitual con fecha de hoy en 1 toque.",
+        tut_s8_b3: "Liquida los Bizums pendientes directamente desde la lista.",
+        tut_s9_title: "Movimientos: Búsqueda, Filtros y Calendario",
+        tut_s9_desc: "Encuentra cualquier gasto y visualiza tu ritmo día a día.",
+        tut_s9_b1: "Filtra por texto, tipo de movimiento, categorías, etiquetas o periodo.",
+        tut_s9_b2: "Cambia a la vista Calendario para ver en qué días gastas más.",
+        tut_s9_b3: "Anota las compras en su fecha real para aprovechar al máximo el calendario.",
+        tut_s10_title: "Gráficas: Filtros y Ahorro Acumulado",
+        tut_s10_desc: "Analiza tu progreso con filtros en tiempo real y gráficas ampliables.",
+        tut_s10_b1: "Filtra toda la pantalla por Global, Fijos, Variables u Otros.",
+        tut_s10_b2: "Toca la tarjeta de Ahorro Acumulado para abrir la gráfica flotante detallada.",
+        tut_s10_b3: "Consulta la media diaria real y la proyección de final de mes.",
+        tut_s11_title: "Gráficas: Donut, Ritmo y Evolución 6M",
+        tut_s11_desc: "Descubre adónde va el dinero y compara los últimos 6 meses.",
+        tut_s11_b1: "Toca el Donut para ver el desglose completo por categoría y porcentajes.",
+        tut_s11_b2: "La barra de ritmo compara tu consumo con el día actual del ciclo.",
+        tut_s11_b3: "Toca las barras de 6 meses para comparar mes a mes y tendencia.",
+        tut_s12_title: "Especiales: Hucha de Regalos",
+        tut_s12_desc: "Un espacio separado para el dinero recibido en cumpleaños o fiestas.",
+        tut_s12_b1: "Este saldo es persistente: nunca se reinicia al cerrar el mes.",
+        tut_s12_b2: "Gastar desde la Bolsa de Regalos no resta de tu presupuesto mensual.",
+        tut_s13_title: "Especiales: No Regulares y Sin Categoría",
+        tut_s13_desc: "Anota gastos extraordinarios sin distorsionar tu mes habitual.",
+        tut_s13_b1: "Registra «No Regulares Previstos» (incluso pendientes) o «Imprevistos».",
+        tut_s13_b2: "Puedes dejarlos «Sin categoría (puntual)» y elegir si restan del mes o de ahorros.",
+        tut_s14_title: "Consejos: Tus Patrones y Metas",
+        tut_s14_desc: "Diagnóstico inteligente basado en tu historial real de gastos.",
+        tut_s14_b1: "Detecta gastos hormiga, picos por temporadas (sin alarmar) y patrón de fin de semana.",
+        tut_s14_b2: "Incluye proyecciones ligeras para acercarte antes a tus Metas de Ahorro.",
+        tut_s15_title: "Consejos: Opinión y Fechas Reales",
+        tut_s15_desc: "Ayúdanos a afinar los consejos y mantén tus datos siempre fiables.",
+        tut_s15_b1: "Valora cada consejo o patrón como Útil o Poco preciso y añade un comentario breve si hace falta.",
+        tut_s15_b2: "Recuerda anotar cada gasto en su día real para obtener patrones exactos.",
+        tut_clip_uncat: "Sin categoría (puntual)",
+        tut_clip_friend_owes: "Bizum pendiente · 18,00 €",
+        tut_clip_ant: "Gastos hormiga",
+        tut_clip_weekend: "Fin de semana",
+        tut_clip_alert: "Atención",
+        tut_clip_info: "Info",
+        tut_clip_fb_note: "Comentario opcional...",
+        tut_clip_expense: "Gasto",
+        tut_clip_bizum: "Bizum / Compartido",
+        tut_clip_goal_trip: "Viaje",
+        tut_clip_add_goal: "+ Aportar",
+        tut_clip_gifts: "Hucha Regalos",
+        tut_clip_unexpected: "Imprevistos",
+        tut_clip_apply_limit: "Aplicar límite →",
+        tut_clip_potential: "Ahorro potencial",
+        tut_clip_budget: "Presupuesto",
+        tut_clip_goals: "Metas",
+        tut_clip_new_tx: "Nuevo Movimiento",
+        tut_clip_savings: "Ahorro Acumulado",
+        tut_clip_themes: "9 Temas",
+        tut_clip_daily: "18,50 €/día",
+        tut_clip_custom: "Personalizar",
+        tut_clip_list: "Lista",
+        tut_clip_grid: "Cuadrícula",
+        tut_clip_privacy: "Modo Privacidad",
+        tut_clip_auto_month: "Automático cada mes",
+        tut_clip_rent: "Alquiler",
+        tut_clip_gym: "Gimnasio",
+        tut_clip_stream: "Streaming",
+        tut_clip_backup: "Copia JSON",
+        tut_clip_news: "Novedades",
+        tut_clip_ideas: "Ideas",
         bug_empty_err: "Escribe una breve descripción antes de enviar el aviso.",
         onb_periodic_title: "Costes Periódicos / Suscripciones fijas",
         onb_periodic_desc: "Opcional: añade cuotas o suscripciones mensuales (gimnasio, plataformas, alquiler...) y se descontarán automáticamente.",
@@ -1860,6 +2259,191 @@ const I18N = {
         wrapped_savings_rate: "Savings Rate",
         wrapped_total_spent_label: "Total Spent",
         wrapped_savings_rate_label: "Savings Rate",
+        drawer_news: "News & announcements",
+        news_modal_title: "News & announcements",
+        news_btn_refresh: "Check",
+        news_btn_close: "Got it",
+        news_empty: "No new announcements right now. Updates and new themes will appear here.",
+        news_checking: "Checking for news...",
+        news_offline: "Offline. Showing cached announcements.",
+        news_type_actualitzacio: "Update",
+        news_type_tema: "New Theme",
+        news_type_avis: "Notice",
+        news_type_novetat: "News",
+        sw_update_title: "New version available",
+        sw_update_desc: "Save a backup copy just in case before applying the update.",
+        sw_update_btn: "Update",
+        sw_update_backup_btn: "Backup",
+        cat_uncategorized_name: "Uncategorized",
+        cat_uncategorized_pill: "Uncategorized (one-off)",
+        cfg_backup_reminder_toggle: "Automatic backup reminder (every 30 days)",
+        backup_rem_title: "Backup reminder",
+        backup_rem_msg: "It has been {days} days since your last backup. Save a JSON file to keep all your data safely protected.",
+        backup_rem_btn: "Save backup now",
+        adv_date_tip: "Tip: log each expense on its real date so spending patterns and advice stay accurate.",
+        adv_patterns_title: "Your Patterns",
+        adv_pat_badge_alert: "Heads up",
+        adv_pat_badge_info: "Info",
+        adv_pat_badge_positive: "Great streak",
+        adv_pat_ant_title: "Small frequent expenses detected",
+        adv_pat_ant_desc: "You logged {count} small purchases (≤ €10) totaling {total}. Trimming a couple per week frees extra room.",
+        adv_pat_seasonal_title: "Seasonal / lumpy spending ({cat})",
+        adv_pat_seasonal_desc: "This category alternates high months ({max}) and quiet months ({min}). That's normal seasonal spending — judge it calmly by its 3-month average ({mean}).",
+        adv_pat_weekend_title: "Weekend pattern",
+        adv_pat_weekend_desc: "{pct}% of your regular spending happens between Friday and Sunday. Purely informative insight on your weekly rhythm.",
+        adv_pat_early_title: "Early-cycle concentration",
+        adv_pat_early_desc: "{pct}% of monthly spending occurs in the first 10 days of the cycle. Keeping buffer for the second half helps steady pacing.",
+        adv_pat_fixed_title: "Fixed / periodic cost weight",
+        adv_pat_fixed_desc: "Your recurring subscriptions and bills represent {pct}% ({amount}) of your base monthly budget.",
+        adv_pat_streak_title: "Positive savings streak",
+        adv_pat_streak_desc: "You have {months} consecutive closed months with positive savings. Great consistency!",
+        adv_goal_proj_title: "Goal Projection",
+        adv_goal_proj_text: "If you save {extra} more over the next 3 months, you'll get closer to «{goal}» roughly {months} month(s) sooner.",
+        adv_fb_title: "Was this diagnosis helpful?",
+        adv_fb_useful: "Useful",
+        adv_fb_inaccurate: "Not accurate",
+        adv_fb_note_ph: "Optional short comment...",
+        adv_fb_send: "Send",
+        adv_fb_thanks: "Thanks! Your feedback helps us improve advice.",
+        adv_card_fb_q: "Was this helpful?",
+        adv_card_fb_thanks_short: "Thanks for rating ✓",
+        adv_pat_window_pill: "{n}-month baseline",
+        adv_pat_drift_title: "Upward trend: {cat}",
+        adv_pat_drift_desc: "This category rose for {months} straight months (from {first} to {last}). Worth checking if this pace fits.",
+        adv_pat_outlier_title: "Single standout purchase ({cat})",
+        adv_pat_outlier_desc: "One purchase of {amount} makes up {pct}% of {cat} this month — a one-off spike, not a daily habit.",
+        home_uncat_title: "Uncategorized (One-off)",
+        home_uncat_sub: "{count} one-off movements this month",
+        home_uncat_tap_hint: "View in Movements →",
+        annual_btn_title: "Annual Summary (Wrapped)",
+        annual_btn_sub: "Max, min, 12-month charts & year-over-year comparison",
+        annual_modal_title: "Annual Summary",
+        annual_yoy_title: "Comparison vs {prevYear}",
+        annual_yoy_none: "Once you have data from more than one year, year-over-year comparison will appear here.",
+        annual_kpi_income: "Total Income",
+        annual_kpi_spent: "Total Spent",
+        annual_kpi_saved: "Total Saved",
+        annual_kpi_rate: "Savings Rate",
+        annual_kpi_max: "Peak Month",
+        annual_kpi_min: "Lowest Month",
+        annual_chart_title: "12-Month Breakdown",
+        annual_chart_avg: "Avg: {avg}/mo",
+        annual_cats_title: "Annual Category Ranking",
+        annual_cats_empty: "No expenses logged for this year yet.",
+        annual_hl_title: "Year Highlights & Patterns",
+        annual_hl_streak: "Best positive streak",
+        annual_hl_txs: "Logged movements",
+        annual_hl_goals: "Goals completed",
+        annual_hl_ants: "Small leaks (≤ 10 €)",
+        drawer_tutorial: "Interactive tutorial",
+        tut_btn_skip: "Skip",
+        tut_btn_prev: "Back",
+        tut_btn_next: "Next →",
+        tut_btn_start: "Get started!",
+        tut_closed_reminder: "You can replay this tutorial anytime in Settings → Interactive tutorial.",
+        tut_s1_title: "Home, Top Bar & Main Hero Card",
+        tut_s1_desc: "Track your entire month at a glance from the Home screen.",
+        tut_s1_b1: "The Hero card shows available balance, % used, and expected monthly costs.",
+        tut_s1_b2: "Tap «+ Extra income» for one-off funds, or the eye 👁 to hide figures.",
+        tut_s1_b3: "Use the top bar to switch months, open Specials (🎁/⚡), or open Settings.",
+        tut_s2_title: "Add Cost (+): Amount & Calculator",
+        tut_s2_desc: "The center + button includes a live calculator and quick note chips.",
+        tut_s2_b1: "Built-in calculator: type expressions like 12.5+4 right into the amount box.",
+        tut_s2_b2: "Tap quick chips to fill common notes in one tap.",
+        tut_s2_b3: "Set the real purchase date so charts and advisor patterns stay accurate.",
+        tut_s3_title: "Add Cost (+): Categories or Uncategorized",
+        tut_s3_desc: "Classify regular expenses or log a one-off purchase without extra categories.",
+        tut_s3_b1: "Pick any monthly budget category in a single tap.",
+        tut_s3_b2: "For a one-off purchase that doesn't fit, choose «Uncategorized (one-off)».",
+        tut_s3_b3: "You can also fund a purchase directly from a Savings Goal.",
+        tut_s4_title: "Add Cost (+): Shared / Split",
+        tut_s4_desc: "Fronted money for a shared meal or trip? Keep your budget accurate.",
+        tut_s4_b1: "Enable Shared / Split mode when logging the expense.",
+        tut_s4_b2: "The app flags the transaction as awaiting repayment.",
+        tut_s4_b3: "Once paid back, tap Settle to recover the amount automatically.",
+        tut_s5_title: "Monthly Categories & Customization",
+        tut_s5_desc: "Each category calculates your daily allowance until cycle end.",
+        tut_s5_b1: "Check daily allowance (€/day) and toggle between List or Grid view.",
+        tut_s5_b2: "Tap any category to inspect its history or add expenses.",
+        tut_s5_b3: "Tap «Customize» to create categories, pick icons/emojis, and set limits.",
+        tut_s6_title: "Accumulated Savings (Back Side)",
+        tut_s6_desc: "You flipped the card in 3D! View all your accumulated savings here.",
+        tut_s6_b1: "See total saved funds and how much remains unallocated.",
+        tut_s6_b2: "Check projected savings for the current monthly cycle.",
+        tut_s6_b3: "Tap the card again anytime to flip back to your monthly budget.",
+        tut_s7_title: "Savings Goals & Sub-Wallets",
+        tut_s7_desc: "Organize your savings into concrete goals and track progress.",
+        tut_s7_b1: "Create goals (trips, emergency fund, car...) with custom icons and colors.",
+        tut_s7_b2: "Use «+ Deposit» to move funds between free savings and any goal.",
+        tut_s7_b3: "Set an auto % to fill goals automatically at month end.",
+        tut_s8_title: "Movements: Edit, Repeat & Splits",
+        tut_s8_desc: "Update or duplicate any transaction in seconds from your timeline.",
+        tut_s8_b1: "Tap any row to edit amount, category, or delete it.",
+        tut_s8_b2: "Tap «Repeat» to copy a frequent purchase with today's date in 1 tap.",
+        tut_s8_b3: "Settle pending splits right from the list.",
+        tut_s9_title: "Movements: Search, Filters & Calendar",
+        tut_s9_desc: "Find any expense quickly and inspect spending day by day.",
+        tut_s9_b1: "Filter by keyword, movement type, categories, tags, or date range.",
+        tut_s9_b2: "Switch to Calendar view to spot which days you spend most.",
+        tut_s9_b3: "Log real purchase dates so your calendar and patterns stay accurate.",
+        tut_s10_title: "Analytics: Filters & Accumulated Savings",
+        tut_s10_desc: "Inspect your finances with live filters and expandable charts.",
+        tut_s10_b1: "Filter the whole view by Global, Fixed, Variable, or Other.",
+        tut_s10_b2: "Tap the Accumulated Savings card to open the floating detail chart.",
+        tut_s10_b3: "Check your real daily average and end-of-month projection.",
+        tut_s11_title: "Analytics: Donut, Pacing & 6M Trend",
+        tut_s11_desc: "See where money goes and compare the last 6 months.",
+        tut_s11_b1: "Tap the Donut chart to inspect full category shares and amounts.",
+        tut_s11_b2: "Pacing bars compare spending against today's point in your cycle.",
+        tut_s11_b3: "Tap the 6-month bar chart to compare month-by-month trends.",
+        tut_s12_title: "Specials: Gift Wallet",
+        tut_s12_desc: "A dedicated piggy bank for birthday and holiday gift money.",
+        tut_s12_b1: "This balance is persistent: it never resets when a month closes.",
+        tut_s12_b2: "Spending from Gift Wallet never reduces your monthly budget.",
+        tut_s13_title: "Specials: Irregular & Uncategorized Costs",
+        tut_s13_desc: "Track extraordinary one-off expenses without distorting daily pacing.",
+        tut_s13_b1: "Log «Planned Irregular» (even as pending) or «Unexpected» expenses.",
+        tut_s13_b2: "Leave them «Uncategorized (one-off)» and deduct from month or savings.",
+        tut_s14_title: "Advisor: Your Patterns & Goals",
+        tut_s14_desc: "Smart diagnosis built from your real spending history.",
+        tut_s14_b1: "Spots small frequent leaks, seasonal spikes (calmly), and weekend habits.",
+        tut_s14_b2: "Includes lightweight projections to reach your Savings Goals sooner.",
+        tut_s15_title: "Advisor: Feedback & Real Dates",
+        tut_s15_desc: "Help us tune advice quality and keep insights reliable.",
+        tut_s15_b1: "Rate each tip or pattern as Useful or Not accurate and add a short note if needed.",
+        tut_s15_b2: "Remember to log each purchase on its real date for accurate patterns.",
+        tut_clip_uncat: "Uncategorized (one-off)",
+        tut_clip_friend_owes: "Split pending · €18.00",
+        tut_clip_ant: "Small leaks",
+        tut_clip_weekend: "Weekends",
+        tut_clip_alert: "Heads up",
+        tut_clip_info: "Info",
+        tut_clip_fb_note: "Optional comment...",
+        tut_clip_expense: "Expense",
+        tut_clip_bizum: "Split / Bizum",
+        tut_clip_goal_trip: "Trip",
+        tut_clip_add_goal: "+ Deposit",
+        tut_clip_gifts: "Gift Wallet",
+        tut_clip_unexpected: "Unexpected",
+        tut_clip_apply_limit: "Apply limit →",
+        tut_clip_potential: "Savings potential",
+        tut_clip_budget: "Budget",
+        tut_clip_goals: "Goals",
+        tut_clip_new_tx: "New Movement",
+        tut_clip_savings: "Accumulated Savings",
+        tut_clip_themes: "9 Themes",
+        tut_clip_daily: "18.50 €/day",
+        tut_clip_custom: "Customize",
+        tut_clip_list: "List",
+        tut_clip_grid: "Grid",
+        tut_clip_privacy: "Privacy Mode",
+        tut_clip_auto_month: "Auto every month",
+        tut_clip_rent: "Rent",
+        tut_clip_gym: "Gym",
+        tut_clip_stream: "Streaming",
+        tut_clip_backup: "JSON Backup",
+        tut_clip_news: "News",
+        tut_clip_ideas: "Ideas",
         bug_empty_err: "Please enter a brief description before sending.",
         onb_periodic_title: "Periodic Costs / Fixed Subscriptions",
         onb_periodic_desc: "Optional: add monthly subscriptions or recurring bills (gym, streaming, rent...) to auto-allocate them.",
@@ -2492,7 +3076,12 @@ function createDefaultState(lang = 'ca') {
             totalAccumulatedSavings: 0,
             giftWalletBalance: 0,
             lastActivityDate: formatLocalIsoDate(now),
-            lastBirthdayGreetYear: null
+            lastBirthdayGreetYear: null,
+            hasSeenTutorial: true,
+            advisorSeenSignature: "",
+            specialsSeenSignature: "",
+            ratedAdvisorItems: {},
+            lastBackupDate: formatLocalIsoDate(now)
         },
         notifications: {
             monthlySummary: true,
@@ -2500,7 +3089,9 @@ function createDefaultState(lang = 'ca') {
             inactivityDays: 3,
             preferredHour: "20:30",
             budgetAlerts: true,
-            lastInactivityAlertDate: null
+            lastInactivityAlertDate: null,
+            backupReminder: true,
+            lastBackupReminderDate: null
         },
         categories: [
             { id: "cat_food", name: getDefaultCategoryName("cat_food", safeLang), emoji: "🍔", color: "#10B981", order: 1, defaultBudget: 250, isPeriodicGroup: false },
@@ -2626,7 +3217,14 @@ function migrateAndMergeBackup(rawObj, { isStorageLoad = false } = {}) {
             lastBirthdayGreetYear: (u.lastBirthdayGreetYear !== null && u.lastBirthdayGreetYear !== undefined && Number.isFinite(Number(u.lastBirthdayGreetYear)))
                 ? Math.trunc(Number(u.lastBirthdayGreetYear))
                 : null,
-            onboardingCompleted: isStorageLoad ? Boolean(u.onboardingCompleted) : true
+            onboardingCompleted: isStorageLoad ? Boolean(u.onboardingCompleted) : true,
+            hasSeenTutorial: u.hasSeenTutorial !== undefined ? Boolean(u.hasSeenTutorial) : true,
+            advisorSeenSignature: typeof u.advisorSeenSignature === 'string' ? u.advisorSeenSignature : '',
+            specialsSeenSignature: typeof u.specialsSeenSignature === 'string' ? u.specialsSeenSignature : '',
+            ratedAdvisorItems: (u.ratedAdvisorItems && typeof u.ratedAdvisorItems === 'object' && !Array.isArray(u.ratedAdvisorItems))
+                ? Object.fromEntries(Object.entries(u.ratedAdvisorItems).filter(([, v]) => v === 'useful' || v === 'not_accurate'))
+                : {},
+            lastBackupDate: parseLocalIsoDate(String(u.lastBackupDate || '')) ? String(u.lastBackupDate).trim() : def.user.lastBackupDate
         },
         notifications: {
             ...def.notifications,
@@ -2635,7 +3233,9 @@ function migrateAndMergeBackup(rawObj, { isStorageLoad = false } = {}) {
             inactivityDays: parseClampedInt(n.inactivityDays, 1, 30, 3),
             preferredHour: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(n.preferredHour || '')) ? String(n.preferredHour) : '20:30',
             budgetAlerts: n.budgetAlerts !== undefined ? Boolean(n.budgetAlerts) : true,
-            lastInactivityAlertDate: parseLocalIsoDate(String(n.lastInactivityAlertDate || '')) ? String(n.lastInactivityAlertDate) : null
+            lastInactivityAlertDate: parseLocalIsoDate(String(n.lastInactivityAlertDate || '')) ? String(n.lastInactivityAlertDate) : null,
+            backupReminder: n.backupReminder !== undefined ? Boolean(n.backupReminder) : true,
+            lastBackupReminderDate: parseLocalIsoDate(String(n.lastBackupReminderDate || '')) ? String(n.lastBackupReminderDate) : null
         }
     };
 
@@ -2862,6 +3462,10 @@ function saveState() {
 }
 
 function exportBackupJSON() {
+    if (typeof state !== 'undefined' && state && state.user) {
+        state.user.lastBackupDate = formatLocalIsoDate(new Date());
+        try { saveState(); } catch (_) { }
+    }
     const backupEnvelope = {
         schemaVersion: CURRENT_SCHEMA_VERSION,
         appIdentifier: APP_IDENTIFIER,
@@ -3343,8 +3947,46 @@ function checkAutomaticEventsOnOpen() {
     }
 
     evaluateInactivityAlert(now);
+    evaluateBackupReminder(now);
     schedulePreferredHourCheck();
     saveState();
+}
+
+function evaluateBackupReminder(now = new Date()) {
+    if (!state.user.onboardingCompleted) return false;
+    if (state.notifications.backupReminder === false) return false;
+    const todayStr = formatLocalIsoDate(now);
+    if (!state.user.lastBackupDate) {
+        state.user.lastBackupDate = todayStr;
+        return false;
+    }
+    if (state.notifications.lastBackupReminderDate === todayStr) return false;
+    const last = parseLocalIsoDate(state.user.lastBackupDate);
+    if (!last) return false;
+    const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+    const lastMidnight = new Date(last.getFullYear(), last.getMonth(), last.getDate(), 0, 0, 0, 0);
+    const diffDays = Math.floor((todayMidnight - lastMidnight) / (1000 * 60 * 60 * 24));
+    if (diffDays >= 30) {
+        state.notifications.lastBackupReminderDate = todayStr;
+        showSmartAlert(
+            "info",
+            t('backup_rem_title'),
+            t('backup_rem_msg', { days: diffDays }),
+            `<button type="button" id="btn-backup-rem-export" class="btn-secondary-soft full-width">${escapeHtml(t('backup_rem_btn'))}</button>`,
+            extraBox => {
+                const btn = extraBox && extraBox.querySelector('#btn-backup-rem-export');
+                if (btn) {
+                    btn.onclick = () => {
+                        exportBackupJSON();
+                        closeActiveSmartAlertAndFlush(false);
+                    };
+                }
+            }
+        );
+        saveState();
+        return true;
+    }
+    return false;
 }
 
 function renderEditablePeriodicItemsList(container, onAfterChange) {
@@ -4171,6 +4813,10 @@ function ensureV56StateStructure() {
     state.user.cardStyle = 'glass';
     if (!state.user.categoriesLayout) state.user.categoriesLayout = 'list';
     if (state.user.ambientEffects === undefined) state.user.ambientEffects = true;
+    if (state.user.hasSeenTutorial === undefined) state.user.hasSeenTutorial = true;
+    if (!state.user.ratedAdvisorItems || typeof state.user.ratedAdvisorItems !== 'object' || Array.isArray(state.user.ratedAdvisorItems)) {
+        state.user.ratedAdvisorItems = {};
+    }
 }
 
 function isDeveloperUser() {
@@ -4274,17 +4920,63 @@ function animateBarsFillOnViewEnter() {
     });
 }
 
+const MAIN_TAB_ORDER = ['tab-home', 'tab-timeline', 'tab-analytics', 'tab-advisor'];
+
 function switchActiveTabPage(targetId, swipeDirection = null) {
+    const prevPage = Array.from(document.querySelectorAll('.tab-page')).find(p => !p.classList.contains('hidden'));
+    const prevId = prevPage ? prevPage.id : null;
+    const prevIdx = prevId ? MAIN_TAB_ORDER.indexOf(prevId) : -1;
+    const nextIdx = MAIN_TAB_ORDER.indexOf(targetId);
+
+    let enterClass = null;
+    if (swipeDirection === 'left') {
+        enterClass = 'tab-enter-from-right';
+    } else if (swipeDirection === 'right') {
+        enterClass = 'tab-enter-from-left';
+    } else if (prevId && prevId !== targetId) {
+        if (prevIdx >= 0 && nextIdx >= 0) {
+            enterClass = prevIdx < nextIdx ? 'tab-enter-from-right' : 'tab-enter-from-left';
+        } else if (targetId === 'tab-specials') {
+            enterClass = 'tab-enter-from-right';
+        } else if (prevId === 'tab-specials') {
+            enterClass = 'tab-enter-from-left';
+        }
+    }
+
     document.querySelectorAll('.tab-page').forEach(p => {
+        if (p._tabAnimTimer) {
+            clearTimeout(p._tabAnimTimer);
+            p._tabAnimTimer = null;
+        }
         p.classList.add('hidden');
-        p.classList.remove('swipe-anim-left', 'swipe-anim-right');
+        p.classList.remove('swipe-anim-left', 'swipe-anim-right', 'tab-enter-from-right', 'tab-enter-from-left');
+        p.style.transform = '';
+        p.style.opacity = '';
+        p.style.transition = '';
+        p.style.willChange = '';
     });
 
     const targetPage = document.getElementById(targetId);
     if (targetPage) {
         targetPage.classList.remove('hidden');
-        if (swipeDirection === 'left') targetPage.classList.add('swipe-anim-left');
-        else if (swipeDirection === 'right') targetPage.classList.add('swipe-anim-right');
+        if (enterClass) {
+            void targetPage.offsetWidth;
+            targetPage.classList.add(enterClass);
+            const cleanup = () => {
+                targetPage.classList.remove('tab-enter-from-right', 'tab-enter-from-left');
+                if (targetPage._tabAnimTimer) {
+                    clearTimeout(targetPage._tabAnimTimer);
+                    targetPage._tabAnimTimer = null;
+                }
+            };
+            targetPage.addEventListener('animationend', cleanup, { once: true });
+            targetPage._tabAnimTimer = setTimeout(cleanup, 300);
+        }
+    }
+
+    const scrollArea = document.querySelector('.main-scroll-area');
+    if (scrollArea && prevId !== targetId) {
+        scrollArea.scrollTop = 0;
     }
 
     document.querySelectorAll('.bottom-nav .nav-item').forEach(b => {
@@ -4296,8 +4988,42 @@ function switchActiveTabPage(targetId, swipeDirection = null) {
         specialsHeaderBtn.classList.toggle('active', targetId === 'tab-specials');
     }
 
+    if (state && state.user) {
+        if (targetId === 'tab-specials') {
+            const curSpecSig = computeSpecialsAlertSignature(getActiveViewYm());
+            if (curSpecSig && state.user.specialsSeenSignature !== curSpecSig) {
+                state.user.specialsSeenSignature = curSpecSig;
+                saveState();
+            }
+        } else if (targetId === 'tab-advisor') {
+            const advRep = computeStatisticalAdviceEngine();
+            const curAdvSig = computeAdvisorAlertSignature(advRep);
+            if (curAdvSig && state.user.advisorSeenSignature !== curAdvSig) {
+                state.user.advisorSeenSignature = curAdvSig;
+                saveState();
+            }
+        }
+    }
+
     renderAll();
     animateBarsFillOnViewEnter();
+
+    if (prevId !== targetId && state && state.user && state.user.onboardingCompleted) {
+        const tabChapterMap = {
+            'tab-timeline': 'timeline',
+            'tab-analytics': 'analytics',
+            'tab-specials': 'specials'
+        };
+        if (tabChapterMap[targetId]) {
+            const ch = tabChapterMap[targetId];
+            setTimeout(() => maybeShowContextualTutorial(ch), 260);
+        } else if (targetId === 'tab-advisor') {
+            const advReport = computeStatisticalAdviceEngine();
+            if (advReport && advReport.isUnlocked) {
+                setTimeout(() => maybeShowContextualTutorial('advisor'), 260);
+            }
+        }
+    }
 
     if (targetId === 'tab-analytics') {
         if (chartAnimFrameId) cancelAnimationFrame(chartAnimFrameId);
@@ -4315,6 +5041,10 @@ function switchActiveTabPage(targetId, swipeDirection = null) {
         };
         chartAnimFrameId = requestAnimationFrame(stepChart);
     }
+}
+
+function switchTab(targetId, swipeDirection = null) {
+    return switchActiveTabPage(targetId, swipeDirection);
 }
 
 function renderAmbientParticles() {
@@ -4633,6 +5363,50 @@ function closeMonthCycle(ym) {
     return saved;
 }
 
+const UNCATEGORIZED_ID = '__uncategorized__';
+
+function getCategoryById(catId) {
+    if (!catId || catId === UNCATEGORIZED_ID) {
+        return {
+            id: UNCATEGORIZED_ID,
+            name: t('cat_uncategorized_name'),
+            emoji: 'icon:tag',
+            color: '#64748B',
+            isUncategorized: true
+        };
+    }
+    const found = (state && Array.isArray(state.categories)) ? state.categories.find(c => c.id === catId) : null;
+    if (found) return found;
+    return {
+        id: UNCATEGORIZED_ID,
+        name: t('cat_uncategorized_name'),
+        emoji: 'icon:tag',
+        color: '#64748B',
+        isUncategorized: true
+    };
+}
+
+function computeSpecialsAlertSignature(ym) {
+    if (!state || !Array.isArray(state.transactions)) return '';
+    const irrIds = state.transactions
+        .filter(tx => (tx.ym === ym || tx.isPending) && (tx.type === 'planned_irregular' || tx.type === 'unexpected'))
+        .map(tx => `${tx.id}:${tx.isPending ? 1 : 0}`)
+        .sort();
+    const hasGift = Number(state.user && state.user.giftWalletBalance || 0) > 0;
+    if (irrIds.length === 0 && !hasGift) return '';
+    return `${ym}|${irrIds.join(',')}|g:${hasGift ? 1 : 0}`;
+}
+
+function computeAdvisorAlertSignature(report) {
+    if (!report || !report.isUnlocked) return '';
+    const alertTokens = (report.items || [])
+        .filter(i => i.priority === 1 || i.priority === 2)
+        .map(i => `${i.cat.id}:${i.priority}`)
+        .sort();
+    if (alertTokens.length === 0) return '';
+    return `${getActiveViewYm()}|${alertTokens.join(',')}`;
+}
+
 function calculateMonthStats(ym) {
     ensureV56StateStructure();
     const cycle = ensureCurrentMonthCycle(ym);
@@ -4655,6 +5429,7 @@ function calculateMonthStats(ym) {
     let irregularMonthDeduction = 0;
     let irregularSavingsDeduction = 0;
     let pendingIrregularMonth = 0;
+    let uncategorizedSpentMonth = 0;
     let totalSpentMonth = 0;
     let totalGoalSpentMonth = 0;
 
@@ -4675,6 +5450,9 @@ function calculateMonthStats(ym) {
                 }
             } else if (spentByCategory[tx.categoryId] !== undefined) {
                 spentByCategory[tx.categoryId] += amt;
+                totalSpentMonth += amt;
+            } else {
+                uncategorizedSpentMonth += amt;
                 totalSpentMonth += amt;
             }
         } else if (tx.type === 'planned_irregular' || tx.type === 'unexpected') {
@@ -4700,7 +5478,7 @@ function calculateMonthStats(ym) {
         return sum + Math.max(alloc, spent);
     }, 0);
 
-    const totalExpectedCostsMonth = expectedCategoriesCost + irregularMonthDeduction + pendingIrregularMonth;
+    const totalExpectedCostsMonth = expectedCategoriesCost + irregularMonthDeduction + pendingIrregularMonth + uncategorizedSpentMonth;
     const totalMonthBudget = Number(cycle.baseIncome || 0) + Number(cycle.extraIncome || 0);
     const projectedSavingsMonth = totalMonthBudget - totalExpectedCostsMonth;
 
@@ -4711,7 +5489,7 @@ function calculateMonthStats(ym) {
     }, 0);
 
     const unallocatedBuffer = totalMonthBudget - totalAllocatedCategories;
-    const remainingMonthTotal = remainingInCategories + unallocatedBuffer - irregularMonthDeduction;
+    const remainingMonthTotal = remainingInCategories + unallocatedBuffer - irregularMonthDeduction - uncategorizedSpentMonth;
 
     return {
         cycle,
@@ -4720,6 +5498,7 @@ function calculateMonthStats(ym) {
         irregularMonthDeduction,
         irregularSavingsDeduction,
         pendingIrregularMonth,
+        uncategorizedSpentMonth,
         totalGoalSpentMonth,
         giftSpentMonth,
         expectedCategoriesCost,
@@ -5580,6 +6359,11 @@ function renderTimelineTab() {
                 iconHtml = renderCategoryGlyph(cat.emoji);
                 if (!title) title = cat.name;
                 colorHex = goal ? goal.color : cat.color;
+            } else if (tx.type === 'regular') {
+                const uncatObj = getCategoryById(UNCATEGORIZED_ID);
+                iconHtml = renderCategoryGlyph(uncatObj.emoji);
+                if (!title) title = uncatObj.name;
+                colorHex = goal ? goal.color : uncatObj.color;
             } else if (tx.type === 'gift_in') {
                 iconHtml = svgIcon('gift');
                 if (!title) title = t('tx_type_gift_in');
@@ -5600,7 +6384,11 @@ function renderTimelineTab() {
             }
 
             const effColor = getEffectiveColor(colorHex);
-            const subCategoryLabel = cat ? cat.name : (tx.type.includes('gift') ? t('tx_sub_gifts') : t('tx_sub_specials'));
+            const subCategoryLabel = cat
+                ? cat.name
+                : (tx.type.includes('gift')
+                    ? t('tx_sub_gifts')
+                    : (tx.type === 'regular' ? t('cat_uncategorized_name') : `${t('tx_sub_specials')} · ${t('cat_uncategorized_name')}`));
             const timeStr = tx.time || '12:00';
             const isInk = state.user.themeMode === 'ink_light' || state.user.themeMode === 'ink_dark';
             const emojiTintStyle = isInk ? '' : `background-color:${effColor}1f;color:${effColor};`;
@@ -5749,13 +6537,15 @@ function renderCycleCalendarView(ym, filteredTxs) {
                 : selInfo.list.map(tx => {
                     const cat = state.categories.find(c => c.id === tx.categoryId);
                     const isPlus = tx.type === 'gift_in';
-                    const cleanNote = (tx.note || (cat ? cat.name : t('tx_fallback_name'))).replace(/\s*\(Liquidat:[^)]+\)/g, '');
+                    const fallbackCatName = tx.type === 'regular' ? t('cat_uncategorized_name') : t('tx_special_label');
+                    const cleanNote = (tx.note || (cat ? cat.name : fallbackCatName)).replace(/\s*\(Liquidat:[^)]+\)/g, '');
+                    const glyphPrefix = cat ? formatCategoryGlyphText(cat.emoji) : '';
                     return `
                 <div class="history-item-row cal-tx-row" data-tx-id="${escapeHtml(tx.id)}" style="cursor:pointer;">
                   <div>
-                    <strong>${cat ? escapeHtml(cat.emoji) + ' ' : ''}${escapeHtml(cleanNote)}</strong>
+                    <strong>${glyphPrefix ? escapeHtml(glyphPrefix) + ' ' : ''}${escapeHtml(cleanNote)}</strong>
                     ${tx.tag ? `<span class="tag-chip-badge" style="margin-left:6px;">${escapeHtml(tx.tag)}</span>` : ''}
-                    <div class="small-muted" style="font-size:0.73rem;">${escapeHtml(tx.time || '12:00')} · ${escapeHtml(cat ? cat.name : t('tx_special_label'))}</div>
+                    <div class="small-muted" style="font-size:0.73rem;">${escapeHtml(tx.time || '12:00')} · ${escapeHtml(cat ? cat.name : fallbackCatName)}</div>
                   </div>
                   <div style="display:flex;align-items:center;gap:6px;">
                     <strong class="privacy-sensitive" style="color:${isPlus ? 'var(--sem-green-txt)' : 'var(--sem-red-txt)'};">
@@ -5813,6 +6603,9 @@ function toggleHeroFlip() {
     triggerHaptic(10);
     renderAll();
     animateBarsFillOnViewEnter();
+    if (heroShowAccumulated) {
+        setTimeout(() => maybeShowContextualTutorial('savings'), 420);
+    }
 }
 
 function renderHeroCard(stats, win, goalsSummary) {
@@ -5967,9 +6760,15 @@ function renderAll() {
 
     const specialsDot = document.getElementById('header-specials-dot');
     if (specialsDot) {
-        const hasPendingIrregular = state.transactions.some(tx => (tx.ym === ym || tx.isPending) && (tx.type === 'planned_irregular' || tx.type === 'unexpected'));
-        const hasGiftBalance = Number(state.user.giftWalletBalance || 0) > 0;
-        specialsDot.classList.toggle('hidden', !(hasPendingIrregular || hasGiftBalance));
+        const specSig = computeSpecialsAlertSignature(ym);
+        const specialsTabEl = document.getElementById('tab-specials');
+        const isViewingSpecials = Boolean(specialsTabEl && !specialsTabEl.classList.contains('hidden'));
+        if (isViewingSpecials && specSig && state.user.specialsSeenSignature !== specSig) {
+            state.user.specialsSeenSignature = specSig;
+            saveState();
+        }
+        const showSpecDot = Boolean(specSig) && state.user.specialsSeenSignature !== specSig;
+        specialsDot.classList.toggle('hidden', !showSpecDot);
     }
 
     const pastBanner = document.getElementById('past-month-viewing-banner');
@@ -6141,6 +6940,41 @@ function renderAll() {
         catGrid.appendChild(card);
     });
 
+    const monthUncatTxs = state.transactions.filter(
+        tx => !tx.isPending && tx.type === 'regular' && !tx.paidFromGoalId && tx.ym === ym && (!tx.categoryId || tx.categoryId === UNCATEGORIZED_ID)
+    );
+    const uncatSpent = Number(stats.uncategorizedSpentMonth || 0);
+    if (monthUncatTxs.length > 0 || uncatSpent > 0) {
+        const uncatObj = getCategoryById(UNCATEGORIZED_ID);
+        const uncatColor = getEffectiveColor(uncatObj.color || '#64748B');
+        const uncatCard = document.createElement('div');
+        uncatCard.id = 'home-uncategorized-card';
+        uncatCard.className = 'category-card dynamic-extra-card full-span-card';
+        uncatCard.style.setProperty('--cat-color', uncatColor);
+        uncatCard.style.borderLeftColor = uncatColor;
+        uncatCard.innerHTML = `
+          <div class="cat-card-top">
+            <div class="cat-identity">
+              <div class="cat-emoji" style="${getCategoryEmojiInlineStyle(uncatColor, isInk)}">${renderCategoryGlyph(uncatObj.emoji)}</div>
+              <div>
+                <div class="cat-title">${escapeHtml(t('home_uncat_title'))}</div>
+                <div class="cat-daily-allowance">${escapeHtml(t('home_uncat_sub', { count: monthUncatTxs.length }))}</div>
+              </div>
+            </div>
+            <strong class="privacy-sensitive" style="font-size:0.96rem;color:var(--text-primary);">${formatMoney(uncatSpent)}</strong>
+          </div>
+          <div class="cat-card-bottom" style="margin-top:6px;">
+            <span class="small-muted">${escapeHtml(t('cat_uncategorized_name'))}</span>
+            <span style="font-weight:700;color:var(--accent);">${escapeHtml(t('home_uncat_tap_hint'))}</span>
+          </div>
+        `;
+        uncatCard.addEventListener('click', () => {
+            triggerHaptic(6);
+            switchActiveTabPage('tab-timeline');
+        });
+        catGrid.appendChild(uncatCard);
+    }
+
     const monthIrregularTxs = state.transactions.filter(
         tx => (tx.type === 'planned_irregular' || tx.type === 'unexpected') && (tx.ym === ym || tx.isPending)
     );
@@ -6270,13 +7104,15 @@ function renderSpecialsTab() {
             row.className = 'history-item-row';
             const label = tx.type === 'unexpected' ? t('tx_type_unexpected') : t('tx_type_planned');
             const goal = tx.paidFromGoalId ? state.savingsGoals.find(g => g.id === tx.paidFromGoalId) : null;
+            const txCat = tx.categoryId ? state.categories.find(c => c.id === tx.categoryId) : null;
+            const catLabel = txCat ? txCat.name : t('cat_uncategorized_name');
             const sourceText = goal ? t('irr_source_goal', { name: goal.name }) : (tx.deductSource === 'savings' ? t('irr_source_savings') : t('irr_source_month'));
 
             row.innerHTML = `
         <div>
           <strong>${escapeHtml(label)}: ${escapeHtml(tx.note || t('tx_fallback_name'))}</strong>
           ${tx.isPending ? `<span class="pending-pill-badge">${escapeHtml(t('pending_badge'))}</span>` : ''}
-          <div class="small-muted" style="font-size:0.75rem;">${escapeHtml(tx.date)} (${escapeHtml(tx.time || '12:00')}) · ${escapeHtml(t('irr_origin_label'))} ${escapeHtml(sourceText)}</div>
+          <div class="small-muted" style="font-size:0.75rem;">${escapeHtml(tx.date)} (${escapeHtml(tx.time || '12:00')}) · ${escapeHtml(catLabel)} · ${escapeHtml(t('irr_origin_label'))} ${escapeHtml(sourceText)}</div>
         </div>
         <div style="display:flex;align-items:center;gap:6px;">
           ${tx.isPending ? `<button type="button" class="settle-btn exec-pending-btn" data-tx-id="${escapeHtml(tx.id)}">${escapeHtml(t('btn_execute_pending'))}</button>` : ''}
@@ -6331,7 +7167,7 @@ function renderSpecialsTab() {
     document.querySelectorAll('.edit-special-tx').forEach(btn => {
         btn.addEventListener('click', () => {
             const tx = state.transactions.find(x => x.id === btn.getAttribute('data-tx-id'));
-            if (tx) openExpenseModal(tx.type, null, tx, tx.paidFromGoalId || null);
+            if (tx) openExpenseModal(tx.type, tx.categoryId || UNCATEGORIZED_ID, tx, tx.paidFromGoalId || null);
         });
     });
 
@@ -6427,6 +7263,20 @@ function buildDonutSegments(stats, filterMode = analyticsFilterMode, displayMode
                 spent: irrTotal,
                 alloc: irrTotal,
                 val: irrTotal
+            });
+        }
+
+        const uncatTotal = Number(stats.uncategorizedSpentMonth || 0);
+        if (uncatTotal > 0) {
+            segments.push({
+                id: UNCATEGORIZED_ID,
+                name: t('cat_uncategorized_name'),
+                emoji: "icon:tag",
+                color: getChartColor("#64748B", extraSeriesIdx++, themeId),
+                rawColor: "#64748B",
+                spent: uncatTotal,
+                alloc: uncatTotal,
+                val: uncatTotal
             });
         }
 
@@ -8013,7 +8863,8 @@ function openExpenseModal(mode = 'regular', preselectedCatId = null, editTx = nu
         irrGroup.classList.add('hidden');
         pendingGroup.classList.add('hidden');
         sharedGroup.classList.remove('hidden');
-        renderCategoryPills(editTx ? editTx.categoryId : preselectedCatId);
+        const initialCat = editTx ? (editTx.categoryId || UNCATEGORIZED_ID) : preselectedCatId;
+        renderCategoryPills(initialCat, true);
     } else if (mode === 'gift_in' || mode === 'gift_out') {
         titleEl.textContent = mode === 'gift_in' ? t('btn_gift_in') : t('btn_gift_out');
         if (goalFundingGroup) goalFundingGroup.classList.add('hidden');
@@ -8025,7 +8876,7 @@ function openExpenseModal(mode = 'regular', preselectedCatId = null, editTx = nu
     } else {
         titleEl.textContent = mode === 'unexpected' ? t('btn_add_unexpected') : t('btn_add_planned');
         if (goalFundingGroup) goalFundingGroup.classList.add('hidden');
-        catGroup.classList.add('hidden');
+        catGroup.classList.remove('hidden');
         irrGroup.classList.remove('hidden');
         pendingGroup.classList.toggle('hidden', mode !== 'planned_irregular');
         sharedGroup.classList.add('hidden');
@@ -8045,18 +8896,19 @@ function openExpenseModal(mode = 'regular', preselectedCatId = null, editTx = nu
                 if (mode === 'unexpected' && emGoal) deductSel.value = `goal:${emGoal.id}`;
             }
         }
-        renderQuickChipsForCategory(null);
+        renderCategoryPills(editTx ? (editTx.categoryId || UNCATEGORIZED_ID) : UNCATEGORIZED_ID, true);
     }
 
     modal.classList.remove('hidden');
     setTimeout(() => document.getElementById('expense-amount').focus(), 80);
 }
 
-function renderCategoryPills(preselectedId) {
+function renderCategoryPills(preselectedId, allowUncategorized = true) {
     const container = document.getElementById('expense-category-pills');
+    if (!container) return;
     container.innerHTML = '';
     const regularCats = getSortedCategories().filter(c => !c.isPeriodicGroup);
-    selectedExpenseCategoryId = preselectedId || (regularCats[0] && regularCats[0].id);
+    selectedExpenseCategoryId = preselectedId || (regularCats[0] && regularCats[0].id) || UNCATEGORIZED_ID;
     const isInk = state.user.themeMode === 'ink_light' || state.user.themeMode === 'ink_dark';
 
     regularCats.forEach(cat => {
@@ -8065,16 +8917,33 @@ function renderCategoryPills(preselectedId) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'cat-pill-option' + (cat.id === selectedExpenseCategoryId ? ' selected' : '');
+        btn.setAttribute('data-cat-id', cat.id);
         btn.style.setProperty('--cat-color', effColor);
         btn.innerHTML = `<span class="cat-pill-icon" style="${emojiStyle}">${renderCategoryGlyph(cat.emoji)}</span><span class="cat-pill-label">${escapeHtml(cat.name)}</span>`;
         btn.addEventListener('click', () => {
             selectedExpenseCategoryId = cat.id;
-            renderCategoryPills(cat.id);
+            renderCategoryPills(cat.id, allowUncategorized);
         });
         container.appendChild(btn);
     });
 
-    renderQuickChipsForCategory(selectedExpenseCategoryId);
+    if (allowUncategorized) {
+        const uncatColor = getEffectiveColor('#64748B');
+        const uncatStyle = getCategoryEmojiInlineStyle(uncatColor, isInk);
+        const uncatBtn = document.createElement('button');
+        uncatBtn.type = 'button';
+        uncatBtn.className = 'cat-pill-option cat-pill-uncategorized' + (selectedExpenseCategoryId === UNCATEGORIZED_ID ? ' selected' : '');
+        uncatBtn.setAttribute('data-cat-id', UNCATEGORIZED_ID);
+        uncatBtn.style.setProperty('--cat-color', uncatColor);
+        uncatBtn.innerHTML = `<span class="cat-pill-icon" style="${uncatStyle}">${renderCategoryGlyph('icon:tag')}</span><span class="cat-pill-label">${escapeHtml(t('cat_uncategorized_pill'))}</span>`;
+        uncatBtn.addEventListener('click', () => {
+            selectedExpenseCategoryId = UNCATEGORIZED_ID;
+            renderCategoryPills(UNCATEGORIZED_ID, allowUncategorized);
+        });
+        container.appendChild(uncatBtn);
+    }
+
+    renderQuickChipsForCategory(selectedExpenseCategoryId === UNCATEGORIZED_ID ? null : selectedExpenseCategoryId);
 }
 
 function renderQuickChipsForCategory(catId) {
@@ -8597,7 +9466,7 @@ function openSettingsModal(section) {
                     payload.theme = state.user.themeMode || 'winter';
                     payload.menuTone = resolveMenuTone();
                     payload.language = state.user.language || 'ca';
-                    payload.version = CURRENT_SCHEMA_VERSION;
+                    payload.version = `v${CURRENT_SCHEMA_VERSION}`;
                     payload.viewport = `${window.innerWidth}x${window.innerHeight}`;
                 }
 
@@ -8766,6 +9635,10 @@ function openSettingsModal(section) {
           <button type="button" id="cfg-export-json" class="btn-primary-accent">${escapeHtml(t('btn_export_backup'))}</button>
           <button type="button" id="cfg-import-json" class="btn-secondary-soft">${escapeHtml(t('btn_import_backup'))}</button>
         </div>
+        <label class="toggle-row" style="padding:10px 0 2px;cursor:pointer;border-top:1px solid var(--border-subtle);margin-top:8px;">
+          <span style="font-size:0.8rem;line-height:1.35;">${escapeHtml(t('cfg_backup_reminder_toggle'))}</span>
+          <input type="checkbox" id="cfg-backup-reminder-toggle" class="ios-switch" ${state.notifications.backupReminder !== false ? 'checked' : ''} />
+        </label>
       </div>
 
       <div class="soft-card" style="padding:16px;margin-top:12px;">
@@ -8781,6 +9654,14 @@ function openSettingsModal(section) {
     `;
 
         document.getElementById('cfg-export-json').addEventListener('click', exportBackupJSON);
+        const backupRemToggle = document.getElementById('cfg-backup-reminder-toggle');
+        if (backupRemToggle) {
+            backupRemToggle.addEventListener('change', () => {
+                state.notifications.backupReminder = Boolean(backupRemToggle.checked);
+                saveState();
+                triggerHaptic(6);
+            });
+        }
         document.getElementById('cfg-import-json').addEventListener('click', () => {
             const fileInp = document.getElementById('import-backup-input');
             fileInp.value = '';
@@ -8820,7 +9701,7 @@ function exportTransactionsToCSV() {
     const rows = state.transactions.map(tx => {
         const cat = state.categories.find(c => c.id === tx.categoryId);
         const goal = tx.paidFromGoalId ? state.savingsGoals.find(g => g.id === tx.paidFromGoalId) : null;
-        const catName = (cat ? cat.name : (tx.type.includes('gift') ? t('tx_sub_gifts') : t('tx_sub_specials'))).replace(/"/g, '""');
+        const catName = (cat ? cat.name : (tx.type.includes('gift') ? t('tx_sub_gifts') : (tx.type === 'regular' ? t('cat_uncategorized_name') : `${t('tx_sub_specials')} (${t('cat_uncategorized_name')})`))).replace(/"/g, '""');
         const goalName = (goal ? goal.name : '').replace(/"/g, '""');
         const status = tx.isPending ? t('csv_status_pending') : (tx.isSharedPending ? t('csv_status_shared') : t('csv_status_done'));
         const cleanNote = (tx.note || '').replace(/"/g, '""');
@@ -9878,6 +10759,233 @@ function computeStatisticalAdviceEngine() {
     };
 }
 
+function computeSpendingPatterns(report) {
+    const patterns = [];
+    const activeYm = getActiveViewYm();
+    const allCompletedYms = Object.keys(state.monthlyCycles || {})
+        .filter(ym => {
+            const cy = state.monthlyCycles[ym];
+            return (cy && cy.isClosed) || ym < state.currentYearMonth;
+        })
+        .sort();
+    const patternHistoryYms = allCompletedYms.slice(-6);
+    const targetYms = Array.from(new Set([...patternHistoryYms, ...(report && report.targetMonths ? report.targetMonths : []), activeYm]));
+    const perCat = state.categories.find(c => c.isPeriodicGroup);
+    const perCatId = perCat ? perCat.id : null;
+
+    const recentRegularTxs = state.transactions.filter(tx =>
+        !tx.isPending &&
+        tx.type === 'regular' &&
+        !tx.paidFromGoalId &&
+        tx.categoryId !== perCatId &&
+        targetYms.includes(tx.ym)
+    );
+
+    // 1. Costos formiga (actionable alert: >= 5 small tx <= 10€ summing >= 35€ in active or most recent month)
+    const checkAntYms = [activeYm, ...(report && report.targetMonths ? [...report.targetMonths].reverse() : [])];
+    for (const ymCheck of checkAntYms) {
+        const smallTxs = recentRegularTxs.filter(tx => tx.ym === ymCheck && Number(tx.amount || 0) > 0 && Number(tx.amount || 0) <= 10);
+        const smallSum = smallTxs.reduce((s, tx) => s + Number(tx.amount || 0), 0);
+        if (smallTxs.length >= 5 && smallSum >= 35) {
+            patterns.push({
+                id: 'ant_expenses',
+                kind: 'alert',
+                badge: t('adv_pat_badge_alert'),
+                title: t('adv_pat_ant_title'),
+                desc: t('adv_pat_ant_desc', { count: smallTxs.length, total: formatMoney(smallSum) })
+            });
+            break;
+        }
+    }
+
+    // 2. Despesa irregular / per temporades (calm info — e.g. clothing/seasonal high variance, NO alarm!)
+    if (report && Array.isArray(report.items)) {
+        const seasonalItem = report.items.find(it =>
+            it.mean > 0 &&
+            it.maxVal >= it.mean * 2.0 &&
+            (it.maxVal - it.minVal) >= 40 &&
+            it.minVal <= it.mean * 0.5
+        );
+        if (seasonalItem) {
+            patterns.push({
+                id: 'seasonal_lumpy',
+                kind: 'info',
+                badge: t('adv_pat_badge_info'),
+                title: t('adv_pat_seasonal_title', { cat: seasonalItem.cat.name }),
+                desc: t('adv_pat_seasonal_desc', {
+                    max: formatMoney(seasonalItem.maxVal),
+                    min: formatMoney(seasonalItem.minVal),
+                    mean: formatMoney(seasonalItem.mean)
+                })
+            });
+        }
+    }
+
+    // 3. Patró de cap de setmana (calm info ONLY, NO alarm — >= 60% Fri–Sun)
+    if (recentRegularTxs.length >= 4) {
+        let totalAmt = 0;
+        let weekendAmt = 0;
+        recentRegularTxs.forEach(tx => {
+            const dt = parseLocalIsoDate(tx.date);
+            if (!dt) return;
+            const amt = Number(tx.amount || 0);
+            totalAmt += amt;
+            const dow = dt.getDay(); // 0=Sun, 5=Fri, 6=Sat
+            if (dow === 0 || dow === 5 || dow === 6) weekendAmt += amt;
+        });
+        const wkPct = totalAmt > 0 ? Math.round((weekendAmt / totalAmt) * 100) : 0;
+        if (wkPct >= 60) {
+            patterns.push({
+                id: 'weekend_pattern',
+                kind: 'info',
+                badge: t('adv_pat_badge_info'),
+                title: t('adv_pat_weekend_title'),
+                desc: t('adv_pat_weekend_desc', { pct: wkPct })
+            });
+        }
+    }
+
+    // 4. Concentració d'inici de cicle (> 55% spent in first 10 days of cycle)
+    const activeRegularTxs = recentRegularTxs.filter(tx => tx.ym === activeYm);
+    const cyclePoolYm = activeRegularTxs.length >= 3 ? activeYm : (report && report.targetMonths && report.targetMonths.length ? report.targetMonths[report.targetMonths.length - 1] : activeYm);
+    const cycleTxs = recentRegularTxs.filter(tx => tx.ym === cyclePoolYm);
+    if (cycleTxs.length >= 3) {
+        const win = getCycleWindowForYm(cyclePoolYm);
+        let totalC = 0;
+        let first10C = 0;
+        cycleTxs.forEach(tx => {
+            const dt = parseLocalIsoDate(tx.date);
+            if (!dt) return;
+            const amt = Number(tx.amount || 0);
+            totalC += amt;
+            const diffDays = Math.floor((dt - win.startDate) / (1000 * 60 * 60 * 24));
+            if (diffDays >= 0 && diffDays < 10) first10C += amt;
+        });
+        const earlyPct = totalC > 0 ? Math.round((first10C / totalC) * 100) : 0;
+        if (earlyPct > 55) {
+            patterns.push({
+                id: 'early_cycle',
+                kind: 'alert',
+                badge: t('adv_pat_badge_alert'),
+                title: t('adv_pat_early_title'),
+                desc: t('adv_pat_early_desc', { pct: earlyPct })
+            });
+        }
+    }
+
+    // 5. Pes dels costos fixos / periòdics (% of base income)
+    const activePeriodicSum = (state.periodicCosts || [])
+        .filter(p => p && p.active !== false)
+        .reduce((s, p) => s + Number(p.amount || 0), 0);
+    const baseInc = Number(state.user && state.user.baseMonthlyIncome || 0);
+    if (activePeriodicSum > 0 && baseInc > 0) {
+        const fixPct = Math.round((activePeriodicSum / baseInc) * 100);
+        patterns.push({
+            id: 'fixed_weight',
+            kind: fixPct > 55 ? 'alert' : 'info',
+            badge: fixPct > 55 ? t('adv_pat_badge_alert') : t('adv_pat_badge_info'),
+            title: t('adv_pat_fixed_title'),
+            desc: t('adv_pat_fixed_desc', { pct: fixPct, amount: formatMoney(activePeriodicSum) })
+        });
+    }
+
+    // 6. Ratxa d'estabilitat / estalvi (consecutive positive closed months)
+    const closedYms = Object.keys(state.monthlyCycles || {})
+        .filter(ym => state.monthlyCycles[ym] && state.monthlyCycles[ym].isClosed)
+        .sort()
+        .reverse();
+    let streak = 0;
+    for (const ym of closedYms) {
+        if (Number(state.monthlyCycles[ym].finalSaved || 0) > 0) streak += 1;
+        else break;
+    }
+    if (streak >= 2) {
+        patterns.push({
+            id: 'savings_streak',
+            kind: 'info',
+            badge: t('adv_pat_badge_positive'),
+            title: t('adv_pat_streak_title'),
+            desc: t('adv_pat_streak_desc', { months: streak })
+        });
+    }
+
+    // 7. Tendència a l'alça (Upward drift over last 3+ closed months up to 6-month baseline)
+    if (patternHistoryYms.length >= 3) {
+        const driftWindow = patternHistoryYms.slice(-3);
+        const driftCat = getSortedCategories().filter(c => !c.isPeriodicGroup).find(cat => {
+            const vals = driftWindow.map(ym => Number(calculateMonthStats(ym).spentByCategory[cat.id] || 0));
+            return vals[0] > 0 && vals[1] > vals[0] && vals[2] > vals[1] && vals[2] >= vals[0] * 1.25 && (vals[2] - vals[0]) >= 25;
+        });
+        if (driftCat) {
+            const vals = driftWindow.map(ym => Number(calculateMonthStats(ym).spentByCategory[driftCat.id] || 0));
+            patterns.push({
+                id: `upward_drift_${driftCat.id}`,
+                kind: 'alert',
+                badge: t('adv_pat_badge_alert'),
+                title: t('adv_pat_drift_title', { cat: driftCat.name }),
+                desc: t('adv_pat_drift_desc', {
+                    months: driftWindow.length,
+                    first: formatMoney(vals[0]),
+                    last: formatMoney(vals[vals.length - 1])
+                })
+            });
+        }
+    }
+
+    // 8. Compra puntual destacada (Single big purchase outlier — calm reassurance vs daily habit)
+    const outlierPoolYm = activeRegularTxs.length >= 2 ? activeYm : (patternHistoryYms.length ? patternHistoryYms[patternHistoryYms.length - 1] : activeYm);
+    const outlierTxs = recentRegularTxs.filter(tx => tx.ym === outlierPoolYm && Number(tx.amount || 0) >= 40);
+    if (outlierTxs.length > 0) {
+        const byCat = {};
+        recentRegularTxs.filter(tx => tx.ym === outlierPoolYm).forEach(tx => {
+            const cid = tx.categoryId || UNCATEGORIZED_ID;
+            byCat[cid] = (byCat[cid] || 0) + Number(tx.amount || 0);
+        });
+        const standoutTx = outlierTxs.find(tx => {
+            const cid = tx.categoryId || UNCATEGORIZED_ID;
+            const catTot = byCat[cid] || 0;
+            return catTot > Number(tx.amount) && (Number(tx.amount) / catTot) >= 0.45;
+        });
+        if (standoutTx) {
+            const cid = standoutTx.categoryId || UNCATEGORIZED_ID;
+            const catObj = getCategoryById(cid);
+            const pct = Math.round((Number(standoutTx.amount) / byCat[cid]) * 100);
+            patterns.push({
+                id: `single_outlier_${cid}`,
+                kind: 'info',
+                badge: t('adv_pat_badge_info'),
+                title: t('adv_pat_outlier_title', { cat: catObj.name }),
+                desc: t('adv_pat_outlier_desc', {
+                    amount: formatMoney(Number(standoutTx.amount)),
+                    pct,
+                    cat: catObj.name
+                })
+            });
+        }
+    }
+
+    patterns._windowCount = Math.max(report && report.targetMonths ? report.targetMonths.length : 3, patternHistoryYms.length);
+    return patterns;
+}
+
+function buildAdvisorGoalProjection() {
+    const activeGoals = (state.savingsGoals || []).filter(g => Number(g.targetAmount || 0) > Number(g.savedAmount || 0));
+    if (!activeGoals.length) return null;
+    const goal = activeGoals[0];
+    const remaining = Math.max(0, Number(goal.targetAmount || 0) - Number(goal.savedAmount || 0));
+    if (remaining <= 0) return null;
+    const extraPerMonth = 20;
+    const monthsEarlier = Math.max(1, Math.min(3, Math.round((extraPerMonth * 3) / Math.max(30, remaining * 0.25))));
+    return {
+        goal,
+        text: t('adv_goal_proj_text', {
+            extra: formatMoney(extraPerMonth),
+            goal: goal.name,
+            months: monthsEarlier
+        })
+    };
+}
+
 function renderAdvisorTab() {
     const container = document.getElementById('advisor-tab-content');
     const navDot = document.getElementById('nav-advisor-dot');
@@ -9886,11 +10994,18 @@ function renderAdvisorTab() {
     if (!container) return;
 
     const report = computeStatisticalAdviceEngine();
+    const dateTipHtml = `
+      <div class="advisor-date-tip">
+        ${svgIcon('calendarClock', 'inline-svg-xs')}
+        <span>${escapeHtml(t('adv_date_tip'))}</span>
+      </div>
+    `;
 
     if (!report.isUnlocked) {
         if (navDot) navDot.classList.add('hidden');
         const done = report.evaluatedCount;
         container.innerHTML = `
+      ${dateTipHtml}
       <div class="soft-card advisor-locked-card">
         <div class="onboarding-hero-icon" style="margin: 0 auto 14px auto;">
           ${SVG_ICONS.bulb}
@@ -9923,9 +11038,16 @@ function renderAdvisorTab() {
         return;
     }
 
-    const hasAlerts = report.items.some(i => i.priority === 1 || i.priority === 2);
+    const advSig = computeAdvisorAlertSignature(report);
+    const advisorTabEl = document.getElementById('tab-advisor');
+    const isViewingAdvisor = Boolean(advisorTabEl && !advisorTabEl.classList.contains('hidden'));
+    if (isViewingAdvisor && advSig && state.user.advisorSeenSignature !== advSig) {
+        state.user.advisorSeenSignature = advSig;
+        saveState();
+    }
     if (navDot) {
-        navDot.classList.toggle('hidden', !hasAlerts);
+        const showNavDot = Boolean(advSig) && state.user.advisorSeenSignature !== advSig;
+        navDot.classList.toggle('hidden', !showNavDot);
     }
 
     const totalPotential = report.items.reduce((sum, item) => {
@@ -9935,8 +11057,75 @@ function renderAdvisorTab() {
         return sum;
     }, 0);
     const isInk = state.user.themeMode === 'ink_light' || state.user.themeMode === 'ink_dark';
+    const patterns = computeSpendingPatterns(report);
+    const goalProj = buildAdvisorGoalProjection();
+
+    const ratedMap = (state.user.ratedAdvisorItems && typeof state.user.ratedAdvisorItems === 'object')
+        ? state.user.ratedAdvisorItems
+        : {};
+
+    const renderCardFeedbackHtml = (itemId, itemTitle) => {
+        const existingRating = ratedMap[itemId] || null;
+        if (existingRating) {
+            const chosenSvg = existingRating === 'useful' ? SVG_ICONS.thumbsUp : SVG_ICONS.thumbsDown;
+            return `
+      <div class="advisor-card-fb" data-fb-item-id="${escapeHtml(itemId)}" data-fb-item-title="${escapeHtml(itemTitle)}" data-fb-rated="${escapeHtml(existingRating)}">
+        <div class="advisor-card-fb-rated">
+          ${chosenSvg}
+          <span>${escapeHtml(t('adv_card_fb_thanks_short'))}</span>
+        </div>
+      </div>
+    `;
+        }
+        return `
+      <div class="advisor-card-fb" data-fb-item-id="${escapeHtml(itemId)}" data-fb-item-title="${escapeHtml(itemTitle)}">
+        <div class="advisor-card-fb-bar">
+          <span class="advisor-card-fb-q">${escapeHtml(t('adv_card_fb_q'))}</span>
+          <div class="advisor-card-fb-btns">
+            <button type="button" class="advisor-card-fb-btn" data-card-fb-rating="useful" aria-label="${escapeHtml(t('adv_fb_useful'))}" title="${escapeHtml(t('adv_fb_useful'))}">${SVG_ICONS.thumbsUp}</button>
+            <button type="button" class="advisor-card-fb-btn" data-card-fb-rating="not_accurate" aria-label="${escapeHtml(t('adv_fb_inaccurate'))}" title="${escapeHtml(t('adv_fb_inaccurate'))}">${SVG_ICONS.thumbsDown}</button>
+          </div>
+        </div>
+        <div class="advisor-fb-note-row advisor-card-fb-note hidden">
+          <input type="text" class="soft-input advisor-card-fb-input" maxlength="160" placeholder="${escapeHtml(t('adv_fb_note_ph'))}" />
+          <button type="button" class="btn-primary-accent advisor-fb-send-btn advisor-card-fb-send">${escapeHtml(t('adv_fb_send'))}</button>
+        </div>
+      </div>
+    `;
+    };
+
+    const patWindowN = patterns._windowCount || report.targetMonths.length;
+    const patternsHtml = patterns.length > 0 ? `
+      <section class="advisor-patterns-section" aria-label="${escapeHtml(t('adv_patterns_title'))}">
+        <div class="advisor-patterns-header-row">
+          <div class="advisor-patterns-title">${escapeHtml(t('adv_patterns_title'))}</div>
+          <span class="badge-tag nowrap-pill advisor-patterns-window-pill">${escapeHtml(t('adv_pat_window_pill', { n: patWindowN }))}</span>
+        </div>
+        ${patterns.map(pat => `
+          <div class="advisor-pattern-card" data-pattern-id="${escapeHtml(pat.id)}">
+            <div class="advisor-pattern-head">
+              <strong class="advisor-pattern-title">${escapeHtml(pat.title)}</strong>
+              <span class="${pat.kind === 'alert' ? 'pattern-badge-alert' : 'pattern-badge-info'}">${escapeHtml(pat.badge)}</span>
+            </div>
+            <p class="advisor-pattern-desc privacy-sensitive">${escapeHtml(pat.desc)}</p>
+            ${renderCardFeedbackHtml(`pattern:${pat.id}`, pat.title)}
+          </div>
+        `).join('')}
+      </section>
+    ` : '';
+
+    const goalProjHtml = goalProj ? `
+      <div class="advisor-goal-proj-card privacy-sensitive">
+        <span class="advisor-goal-proj-icon" aria-hidden="true">${SVG_ICONS.target}</span>
+        <div>
+          <strong style="display:block;font-size:0.82rem;margin-bottom:2px;">${escapeHtml(t('adv_goal_proj_title'))}</strong>
+          <span>${escapeHtml(goalProj.text)}</span>
+        </div>
+      </div>
+    ` : '';
 
     container.innerHTML = `
+    ${dateTipHtml}
     <div class="soft-card advisor-panel-card advisor-potential-ribbon">
       <div class="advisor-ribbon-row">
         <div class="advisor-ribbon-left advisor-potential-info">
@@ -9954,6 +11143,8 @@ function renderAdvisorTab() {
       </div>
     </div>
     <div id="advisor-cards-list"></div>
+    ${patternsHtml}
+    ${goalProjHtml}
     <div class="advisor-footer-note">
       ${svgIcon('info', 'inline-svg-xs')}
       <span>${escapeHtml(t('adv_footer_note'))}</span>
@@ -10010,6 +11201,7 @@ function renderAdvisorTab() {
           </button>
         </div>
       ` : ''}
+      ${renderCardFeedbackHtml(`advice:${item.cat.id}`, `${item.cat.name} (${item.badgeText})`)}
     `;
         listEl.appendChild(card);
     });
@@ -10030,67 +11222,1508 @@ function renderAdvisorTab() {
             }
         });
     });
+
+    container.querySelectorAll('.advisor-card-fb').forEach(cardFb => {
+        if (cardFb.hasAttribute('data-fb-rated')) return;
+        const itemId = cardFb.getAttribute('data-fb-item-id') || '';
+        const itemTitle = cardFb.getAttribute('data-fb-item-title') || '';
+        const noteRow = cardFb.querySelector('.advisor-card-fb-note');
+        const noteInput = cardFb.querySelector('.advisor-card-fb-input');
+        const sendBtn = cardFb.querySelector('.advisor-card-fb-send');
+
+        const submitCardFeedback = (rating, commentText) => {
+            if (!state.user.ratedAdvisorItems || typeof state.user.ratedAdvisorItems !== 'object') {
+                state.user.ratedAdvisorItems = {};
+            }
+            if (state.user.ratedAdvisorItems[itemId]) return;
+
+            state.user.ratedAdvisorItems[itemId] = rating;
+            saveState();
+
+            const chosenSvg = rating === 'useful' ? SVG_ICONS.thumbsUp : SVG_ICONS.thumbsDown;
+            cardFb.setAttribute('data-fb-rated', rating);
+            cardFb.innerHTML = `
+              <div class="advisor-card-fb-rated">
+                ${chosenSvg}
+                <span>${escapeHtml(t('adv_card_fb_thanks_short'))}</span>
+              </div>
+            `;
+            triggerHaptic(12);
+
+            const cleanComment = String(commentText || '').trim();
+            const payload = {
+                type: 'Consell Feedback',
+                description: `[${itemTitle}] ${rating === 'useful' ? 'Útil' : 'Poc acurat'}${cleanComment ? ' — ' + cleanComment : ''}`,
+                theme: state.user.themeMode || 'winter',
+                menuTone: resolveMenuTone(),
+                language: state.user.language || 'ca',
+                version: `v${CURRENT_SCHEMA_VERSION}`,
+                viewport: `${window.innerWidth}x${window.innerHeight}`
+            };
+            fetch('https://script.google.com/macros/s/AKfycbyvbISpnuoRNPZ9RPEHy6iRm4jOF3_O3IMPV6J3nD7BapgMEZXrupMDL3mPQ6Wnrzpzjw/exec', {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload),
+                redirect: 'follow'
+            }).catch(() => { });
+        };
+
+        cardFb.querySelectorAll('.advisor-card-fb-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const rating = btn.getAttribute('data-card-fb-rating');
+                if (rating === 'useful') {
+                    submitCardFeedback('useful', '');
+                    return;
+                }
+                cardFb.querySelectorAll('.advisor-card-fb-btn').forEach(b => b.classList.toggle('active', b === btn));
+                if (noteRow) noteRow.classList.remove('hidden');
+                if (noteInput) noteInput.focus();
+                triggerHaptic(6);
+            });
+        });
+
+        if (sendBtn) {
+            sendBtn.addEventListener('click', () => {
+                sendBtn.disabled = true;
+                submitCardFeedback('not_accurate', noteInput ? noteInput.value : '');
+            });
+        }
+        if (noteInput) {
+            noteInput.addEventListener('keydown', e => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (sendBtn) sendBtn.disabled = true;
+                    submitCardFeedback('not_accurate', noteInput.value);
+                }
+            });
+        }
+    });
 }
 
-/* --- 18. NAVEGACIÓ TÀCTIL PER SWIPE LATERAL, PARALLAX I ESDEVENIMENTS V7.0 --- */
-function initHorizontalSwipeNavigation() {
+/* --- 17B. TUTORIAL INTERACTIU ANIMAT (5 ESCENES + RECORDATORI) --- */
+let activeTutorialSlideIdx = 0;
+let tutorialReminderTimer = null;
+
+function isInkThemeActive() {
+    const tId = (typeof state !== 'undefined' && state && state.user && state.user.themeMode) || 'winter';
+    return tId === 'ink_light' || tId === 'ink_dark';
+}
+
+const TUTORIAL_SLIDES = [
+    {
+        id: 'home_overview',
+        chapter: 'home',
+        titleKey: 'tut_s1_title',
+        descKey: 'tut_s1_desc',
+        bulletKeys: ['tut_s1_b1', 'tut_s1_b2', 'tut_s1_b3'],
+        renderScene: () => `
+          <div class="tut-scene tut-scene-home-ov">
+            <div class="tut-home-ov">
+              <div class="tut-mini-topbar">
+                <span class="tut-tb-pill">≡</span>
+                <span class="tut-tb-pill">Nov 2026 ▾</span>
+                <span class="tut-tb-pill">🎁/⚡</span>
+                <span class="tut-tb-eye" aria-hidden="true">👁</span>
+              </div>
+              <div class="tut-ov-hero">
+                <div class="tut-ov-hero-top">
+                  <span>${escapeHtml(t('tut_clip_budget'))}</span>
+                  <span class="tut-ov-flip-pill">${escapeHtml(t('tut_clip_goals'))} ↻</span>
+                </div>
+                <span class="tut-mini-val">642,50 €</span>
+                <div class="tut-mini-bar"><span></span></div>
+              </div>
+              <div class="tut-ov-income-pill">+ ${escapeHtml(t('btn_extra_income_month'))}</div>
+            </div>
+            <div class="tut-cursor tut-cursor-tap-hero" aria-hidden="true"></div>
+          </div>
+        `
+    },
+    {
+        id: 'add_cost_amount_calc',
+        chapter: 'home',
+        titleKey: 'tut_s2_title',
+        descKey: 'tut_s2_desc',
+        bulletKeys: ['tut_s2_b1', 'tut_s2_b2', 'tut_s2_b3'],
+        renderScene: () => `
+          <div class="tut-scene tut-scene-add-calc">
+            <div class="tut-calc-box">
+              <span class="tut-calc-expr">12,5 + 4</span>
+              <span class="tut-calc-result">= 16,50 €</span>
+            </div>
+            <div class="tut-calc-chips">
+              <span class="tut-calc-chip active">Supermercat</span>
+              <span class="tut-calc-chip">Cafè</span>
+              <span class="tut-calc-chip">📅 Avui</span>
+            </div>
+            <div class="tut-cursor tut-cursor-custom" aria-hidden="true"></div>
+          </div>
+        `
+    },
+    {
+        id: 'add_cost_categories_none',
+        chapter: 'home',
+        titleKey: 'tut_s3_title',
+        descKey: 'tut_s3_desc',
+        bulletKeys: ['tut_s3_b1', 'tut_s3_b2', 'tut_s3_b3'],
+        renderScene: () => `
+          <div class="tut-scene tut-scene-add-cat">
+            <div class="tut-cat-grid-mini">
+              <span class="tut-cat-pill-mini">${escapeHtml(t('cat_food_name'))}</span>
+              <span class="tut-cat-pill-mini">${escapeHtml(t('cat_trans_name'))}</span>
+              <span class="tut-cat-pill-mini">${escapeHtml(t('cat_leis_name'))}</span>
+              <span class="tut-cat-pill-mini">${escapeHtml(t('cat_cloth_name'))}</span>
+            </div>
+            <div class="tut-cat-none-pill">${escapeHtml(t('tut_clip_uncat'))}</div>
+            <div class="tut-cursor tut-cursor-custom" aria-hidden="true"></div>
+          </div>
+        `
+    },
+    {
+        id: 'add_cost_bizum',
+        chapter: 'home',
+        titleKey: 'tut_s4_title',
+        descKey: 'tut_s4_desc',
+        bulletKeys: ['tut_s4_b1', 'tut_s4_b2', 'tut_s4_b3'],
+        renderScene: () => `
+          <div class="tut-scene tut-scene-add-bizum">
+            <div class="tut-bizum-card">
+              <div class="tut-bizum-toggle-row">
+                <span>${escapeHtml(t('tut_clip_bizum'))}</span>
+                <span class="tut-mini-switch" aria-hidden="true"></span>
+              </div>
+              <div class="tut-mini-row">
+                <span>Sopar amics</span>
+                <span>36,00 €</span>
+              </div>
+              <span class="tut-bizum-badge">${escapeHtml(t('tut_clip_friend_owes'))}</span>
+            </div>
+            <div class="tut-cursor tut-cursor-row" aria-hidden="true"></div>
+          </div>
+        `
+    },
+    {
+        id: 'home_categories',
+        chapter: 'home',
+        titleKey: 'tut_s5_title',
+        descKey: 'tut_s5_desc',
+        bulletKeys: ['tut_s5_b1', 'tut_s5_b2', 'tut_s5_b3'],
+        renderScene: () => `
+          <div class="tut-scene tut-scene-categories">
+            <div class="tut-cat-stack">
+              <div class="tut-cat-topbar">
+                <span class="tut-cat-toggle">
+                  <span class="tut-cat-toggle-pill">${escapeHtml(t('tut_clip_list'))}</span>
+                  <span>${escapeHtml(t('tut_clip_grid'))}</span>
+                </span>
+                <span class="tut-cat-custom-btn">${escapeHtml(t('tut_clip_custom'))}</span>
+              </div>
+              <div class="tut-cat-card">
+                <div class="tut-cat-head">
+                  <span>${escapeHtml(t('cat_food_name'))}</span>
+                  <span>250 €</span>
+                </div>
+                <span class="tut-cat-daily">${escapeHtml(t('tut_clip_daily'))}</span>
+                <div class="tut-mini-bar"><span style="width:42%;"></span></div>
+              </div>
+            </div>
+            <div class="tut-cursor tut-cursor-custom" aria-hidden="true"></div>
+          </div>
+        `
+    },
+    {
+        id: 'savings_overview',
+        chapter: 'savings',
+        titleKey: 'tut_s6_title',
+        descKey: 'tut_s6_desc',
+        bulletKeys: ['tut_s6_b1', 'tut_s6_b2', 'tut_s6_b3'],
+        renderScene: () => `
+          <div class="tut-scene tut-scene-hero">
+            <div class="tut-flip-perspective">
+              <div class="tut-flip-card">
+                <div class="tut-flip-face">
+                  <span class="tut-mini-kicker">${escapeHtml(t('tut_clip_budget'))}</span>
+                  <span class="tut-mini-val">642,50 €</span>
+                  <div class="tut-mini-bar"><span></span></div>
+                </div>
+                <div class="tut-flip-face tut-flip-back">
+                  <span class="tut-mini-kicker">${escapeHtml(t('tut_clip_savings'))}</span>
+                  <span class="tut-mini-val">2.450,00 €</span>
+                  <div class="tut-mini-bar"><span style="width:78%;"></span></div>
+                </div>
+              </div>
+            </div>
+            <div class="tut-cursor tut-cursor-tap-hero" aria-hidden="true"></div>
+          </div>
+        `
+    },
+    {
+        id: 'savings_goals',
+        chapter: 'savings',
+        titleKey: 'tut_s7_title',
+        descKey: 'tut_s7_desc',
+        bulletKeys: ['tut_s7_b1', 'tut_s7_b2', 'tut_s7_b3'],
+        renderScene: () => `
+          <div class="tut-scene tut-scene-savings">
+            <div class="tut-savings-box">
+              <div class="tut-savings-head">
+                <span class="tut-mini-kicker">${escapeHtml(t('tut_clip_goals'))}</span>
+                <strong style="font-size:1.02rem;">2.450,00 €</strong>
+              </div>
+              <div class="tut-goal-row">
+                <div class="tut-goal-meta">
+                  <span>✈ ${escapeHtml(t('tut_clip_goal_trip'))}</span>
+                  <span>78%</span>
+                </div>
+                <div class="tut-mini-bar"><span class="tut-goal-fill"></span></div>
+              </div>
+              <div class="tut-goal-actions">
+                <span class="tut-add-chip pulse">${escapeHtml(t('tut_clip_add_goal'))}</span>
+              </div>
+            </div>
+            <div class="tut-cursor tut-cursor-fab" aria-hidden="true"></div>
+          </div>
+        `
+    },
+    {
+        id: 'timeline_edit_repeat',
+        chapter: 'timeline',
+        titleKey: 'tut_s8_title',
+        descKey: 'tut_s8_desc',
+        bulletKeys: ['tut_s8_b1', 'tut_s8_b2', 'tut_s8_b3'],
+        renderScene: () => `
+          <div class="tut-scene tut-scene-timeline">
+            <div class="tut-mini-list">
+              <div class="tut-mini-row highlight">
+                <span>${escapeHtml(t('cat_food_name'))}</span>
+                <span>-24,80 €</span>
+              </div>
+              <div class="tut-mini-row">
+                <span>${escapeHtml(t('cat_trans_name'))}</span>
+                <span>-12,40 €</span>
+              </div>
+              <div class="tut-mini-action-bar">
+                <span class="tut-mini-chip">${escapeHtml(t('btn_edit_title'))}</span>
+                <span class="tut-mini-chip">${escapeHtml(t('btn_repeat'))}</span>
+                <span class="tut-mini-chip">${escapeHtml(t('btn_delete_title'))}</span>
+              </div>
+            </div>
+            <div class="tut-cursor tut-cursor-row" aria-hidden="true"></div>
+          </div>
+        `
+    },
+    {
+        id: 'timeline_search_cal',
+        chapter: 'timeline',
+        titleKey: 'tut_s9_title',
+        descKey: 'tut_s9_desc',
+        bulletKeys: ['tut_s9_b1', 'tut_s9_b2', 'tut_s9_b3'],
+        renderScene: () => `
+          <div class="tut-scene tut-scene-calendar">
+            <div class="tut-cal-grid">
+              ${Array.from({ length: 14 }, (_, i) => {
+                  const day = i + 1;
+                  const isActive = day === 10;
+                  const hasDot = day === 3 || day === 7 || day === 10 || day === 13;
+                  return `<span class="tut-cal-cell${isActive ? ' active' : ''}">${day}${hasDot ? '<span class="tut-cal-dot"></span>' : ''}</span>`;
+              }).join('')}
+            </div>
+            <div class="tut-cursor tut-cursor-custom" aria-hidden="true"></div>
+          </div>
+        `
+    },
+    {
+        id: 'analytics_kpis_savings',
+        chapter: 'analytics',
+        titleKey: 'tut_s10_title',
+        descKey: 'tut_s10_desc',
+        bulletKeys: ['tut_s10_b1', 'tut_s10_b2', 'tut_s10_b3'],
+        renderScene: () => `
+          <div class="tut-scene tut-scene-chart">
+            <div class="tut-mini-kpi-grid">
+              <div class="tut-mini-kpi">
+                <span class="tut-mini-kicker">${escapeHtml(t('tut_clip_savings'))}</span>
+                <strong>2.450 €</strong>
+                <svg viewBox="0 0 80 22" width="100%" height="20" fill="none" aria-hidden="true">
+                  <polyline points="2,18 18,15 34,16 50,10 66,8 78,3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <div class="tut-mini-kpi">
+                <span class="tut-mini-kicker">${escapeHtml(t('nav_analytics'))}</span>
+                <strong>18,40 €/d</strong>
+                <div class="tut-mini-bar"><span style="width:58%;"></span></div>
+              </div>
+            </div>
+            <div class="tut-mini-modal-pop">
+              <span class="tut-mini-kicker">${escapeHtml(t('tut_clip_savings'))}</span>
+              <svg viewBox="0 0 180 56" width="100%" height="50" fill="none" aria-hidden="true">
+                <path d="M4 48 L36 40 L68 42 L104 28 L140 20 L176 8 L176 54 L4 54 Z" fill="currentColor" fill-opacity="0.22"/>
+                <polyline points="4,48 36,40 68,42 104,28 140,20 176,8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="176" cy="8" r="3.5" fill="currentColor"/>
+              </svg>
+            </div>
+            <div class="tut-cursor tut-cursor-kpi" aria-hidden="true"></div>
+          </div>
+        `
+    },
+    {
+        id: 'analytics_donut_trend',
+        chapter: 'analytics',
+        titleKey: 'tut_s11_title',
+        descKey: 'tut_s11_desc',
+        bulletKeys: ['tut_s11_b1', 'tut_s11_b2', 'tut_s11_b3'],
+        renderScene: () => `
+          <div class="tut-scene tut-scene-donut">
+            <div class="tut-donut-stage">
+              <div class="tut-donut-ring"><div class="tut-donut-hole"></div></div>
+              <div class="tut-bars-mini">
+                <span class="tut-bar-col" style="height:44%;"></span>
+                <span class="tut-bar-col" style="height:68%;"></span>
+                <span class="tut-bar-col" style="height:52%;"></span>
+                <span class="tut-bar-col" style="height:82%;"></span>
+                <span class="tut-bar-col" style="height:60%;"></span>
+                <span class="tut-bar-col" style="height:92%;"></span>
+              </div>
+            </div>
+          </div>
+        `
+    },
+    {
+        id: 'specials_gifts',
+        chapter: 'specials',
+        titleKey: 'tut_s12_title',
+        descKey: 'tut_s12_desc',
+        bulletKeys: ['tut_s12_b1', 'tut_s12_b2'],
+        renderScene: () => `
+          <div class="tut-scene tut-scene-specials">
+            <div class="tut-specials-stack">
+              <div class="tut-special-card">
+                <div>
+                  <span>🎁 ${escapeHtml(t('tut_clip_gifts'))}</span>
+                  <span class="tut-special-sub">${escapeHtml(t('tag_never_resets'))}</span>
+                </div>
+                <strong>180,00 €</strong>
+              </div>
+            </div>
+          </div>
+        `
+    },
+    {
+        id: 'specials_irregular',
+        chapter: 'specials',
+        titleKey: 'tut_s13_title',
+        descKey: 'tut_s13_desc',
+        bulletKeys: ['tut_s13_b1', 'tut_s13_b2'],
+        renderScene: () => `
+          <div class="tut-scene tut-scene-add-cat">
+            <div class="tut-specials-stack">
+              <div class="tut-special-card">
+                <div>
+                  <span>⚡ ${escapeHtml(t('tut_clip_unexpected'))}</span>
+                  <span class="tut-special-sub">${escapeHtml(t('tut_clip_uncat'))}</span>
+                </div>
+                <strong>-65,00 €</strong>
+              </div>
+            </div>
+            <div class="tut-cat-none-pill">${escapeHtml(t('tut_clip_uncat'))}</div>
+          </div>
+        `
+    },
+    {
+        id: 'advisor_patterns_goals',
+        chapter: 'advisor',
+        titleKey: 'tut_s14_title',
+        descKey: 'tut_s14_desc',
+        bulletKeys: ['tut_s14_b1', 'tut_s14_b2'],
+        renderScene: () => `
+          <div class="tut-scene tut-scene-patterns">
+            <div class="tut-pattern-stack">
+              <div class="tut-pattern-pill">
+                <span>${escapeHtml(t('tut_clip_ant'))}</span>
+                <span class="tut-pattern-tag alert">${escapeHtml(t('tut_clip_alert'))}</span>
+              </div>
+              <div class="tut-pattern-pill">
+                <span>${escapeHtml(t('tut_clip_weekend'))}</span>
+                <span class="tut-pattern-tag info">${escapeHtml(t('tut_clip_info'))}</span>
+              </div>
+            </div>
+          </div>
+        `
+    },
+    {
+        id: 'advisor_feedback_dates',
+        chapter: 'advisor',
+        titleKey: 'tut_s15_title',
+        descKey: 'tut_s15_desc',
+        bulletKeys: ['tut_s15_b1', 'tut_s15_b2'],
+        renderScene: () => `
+          <div class="tut-scene tut-scene-feedback">
+            <div class="tut-fb-mini-card">
+              <div class="tut-fb-mini-row">
+                <span class="tut-fb-pill active" style="display:inline-flex;align-items:center;justify-content:center;gap:4px;">${SVG_ICONS.thumbsUp}<span>${escapeHtml(t('adv_fb_useful'))}</span></span>
+                <span class="tut-fb-pill" style="display:inline-flex;align-items:center;justify-content:center;gap:4px;">${SVG_ICONS.thumbsDown}<span>${escapeHtml(t('adv_fb_inaccurate'))}</span></span>
+              </div>
+              <div class="tut-fb-input-mock">${escapeHtml(t('tut_clip_fb_note'))}</div>
+            </div>
+          </div>
+        `
+    }
+];
+
+let activeTutorialSlides = TUTORIAL_SLIDES;
+let activeTutorialChapter = 'all';
+
+function getTutorialSeenMap() {
+    if (!state || !state.user) return {};
+    if (!state.user.seenTutorials || typeof state.user.seenTutorials !== 'object') {
+        if (state.user.hasSeenTutorial === true) {
+            state.user.seenTutorials = {
+                home: true,
+                savings: true,
+                timeline: true,
+                analytics: true,
+                specials: true,
+                advisor: true
+            };
+        } else {
+            state.user.seenTutorials = {};
+        }
+    }
+    return state.user.seenTutorials;
+}
+
+function maybeShowContextualTutorial(chapter) {
+    if (!chapter || !state || !state.user || !state.user.onboardingCompleted) return false;
+    const seen = getTutorialSeenMap();
+    if (seen[chapter]) return false;
+    const anyModalOpen = !!document.querySelector('.modal-backdrop:not(.hidden)');
+    if (anyModalOpen) return false;
+    const slidesForChapter = TUTORIAL_SLIDES.filter(s => s.chapter === chapter);
+    if (!slidesForChapter.length) return false;
+    openTutorialModal(0, chapter);
+    return true;
+}
+
+function renderTutorialSlide(idx) {
+    const list = Array.isArray(activeTutorialSlides) && activeTutorialSlides.length ? activeTutorialSlides : TUTORIAL_SLIDES;
+    const safeIdx = Math.max(0, Math.min(list.length - 1, Number(idx) || 0));
+    activeTutorialSlideIdx = safeIdx;
+    const slide = list[safeIdx];
+
+    const stepPill = document.getElementById('tutorial-step-pill');
+    const stageEl = document.getElementById('tutorial-stage');
+    const titleEl = document.getElementById('tutorial-title');
+    const descEl = document.getElementById('tutorial-desc');
+    const bulletsEl = document.getElementById('tutorial-bullets');
+    const dotsEl = document.getElementById('tutorial-dots');
+    const prevBtn = document.getElementById('btn-tutorial-prev');
+    const nextBtn = document.getElementById('btn-tutorial-next');
+    const skipBtn = document.getElementById('btn-tutorial-skip');
+
+    if (stepPill) stepPill.textContent = `${safeIdx + 1} / ${list.length}`;
+    if (stageEl) stageEl.innerHTML = slide.renderScene();
+    if (titleEl) titleEl.textContent = t(slide.titleKey);
+    if (descEl) descEl.textContent = t(slide.descKey);
+    if (bulletsEl) {
+        const bKeys = Array.isArray(slide.bulletKeys) ? slide.bulletKeys : [];
+        bulletsEl.innerHTML = bKeys.map(k => `<li>${escapeHtml(t(k))}</li>`).join('');
+        bulletsEl.classList.toggle('hidden', bKeys.length === 0);
+    }
+    if (skipBtn) skipBtn.textContent = t('tut_btn_skip');
+
+    if (dotsEl) {
+        dotsEl.classList.toggle('hidden', list.length <= 1);
+        dotsEl.innerHTML = list.map((s, i) => `
+          <button type="button" class="tutorial-dot${i === safeIdx ? ' active' : ''}" role="tab"
+            aria-selected="${i === safeIdx ? 'true' : 'false'}" aria-label="${i + 1} / ${list.length}"
+            data-tut-idx="${i}"></button>
+        `).join('');
+        dotsEl.querySelectorAll('[data-tut-idx]').forEach(dot => {
+            dot.addEventListener('click', () => {
+                const targetIdx = Number(dot.getAttribute('data-tut-idx') || 0);
+                triggerHaptic(6);
+                renderTutorialSlide(targetIdx);
+            });
+        });
+    }
+
+    if (prevBtn) {
+        prevBtn.textContent = t('tut_btn_prev');
+        prevBtn.classList.toggle('hidden', safeIdx === 0);
+    }
+    if (nextBtn) {
+        nextBtn.textContent = safeIdx === list.length - 1 ? t('tut_btn_start') : t('tut_btn_next');
+    }
+}
+
+function hideTutorialReminderToast() {
+    const toast = document.getElementById('tutorial-reminder-toast');
+    if (tutorialReminderTimer) {
+        clearTimeout(tutorialReminderTimer);
+        tutorialReminderTimer = null;
+    }
+    if (toast) toast.classList.add('hidden');
+}
+
+function showTutorialReminderToast() {
+    const toast = document.getElementById('tutorial-reminder-toast');
+    const textEl = document.getElementById('tutorial-reminder-text');
+    if (!toast) return;
+    if (textEl) textEl.textContent = t('tut_closed_reminder');
+    if (tutorialReminderTimer) {
+        clearTimeout(tutorialReminderTimer);
+        tutorialReminderTimer = null;
+    }
+    toast.classList.remove('hidden');
+    tutorialReminderTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        tutorialReminderTimer = null;
+    }, 4200);
+}
+
+function openTutorialModal(startIdx = 0, chapter = 'all') {
+    const modal = document.getElementById('modal-tutorial');
+    if (!modal) return;
+    activeTutorialChapter = chapter || 'all';
+    activeTutorialSlides = activeTutorialChapter === 'all'
+        ? TUTORIAL_SLIDES
+        : TUTORIAL_SLIDES.filter(s => s.chapter === activeTutorialChapter);
+    if (!activeTutorialSlides.length) {
+        activeTutorialSlides = TUTORIAL_SLIDES;
+        activeTutorialChapter = 'all';
+    }
+    hideTutorialReminderToast();
+    renderTutorialSlide(startIdx);
+    modal.classList.remove('hidden');
+}
+
+function closeTutorialModal(showReminder = true) {
+    const modal = document.getElementById('modal-tutorial');
+    if (typeof state !== 'undefined' && state && state.user) {
+        const seen = getTutorialSeenMap();
+        if (activeTutorialChapter && activeTutorialChapter !== 'all') {
+            seen[activeTutorialChapter] = true;
+            if (activeTutorialChapter === 'home') {
+                state.user.hasSeenTutorial = true;
+            }
+        } else {
+            state.user.hasSeenTutorial = true;
+            ['home', 'savings', 'timeline', 'analytics', 'specials', 'advisor'].forEach(ch => {
+                seen[ch] = true;
+            });
+        }
+        saveState();
+    }
+    if (modal) modal.classList.add('hidden');
+    if (showReminder) {
+        showTutorialReminderToast();
+    }
+}
+
+let tutorialBindingsInitialized = false;
+function initTutorialModalBindings() {
+    if (tutorialBindingsInitialized) return;
+    tutorialBindingsInitialized = true;
+
+    const modal = document.getElementById('modal-tutorial');
+    const skipBtn = document.getElementById('btn-tutorial-skip');
+    const prevBtn = document.getElementById('btn-tutorial-prev');
+    const nextBtn = document.getElementById('btn-tutorial-next');
+    const toast = document.getElementById('tutorial-reminder-toast');
+
+    if (skipBtn) {
+        skipBtn.addEventListener('click', () => {
+            triggerHaptic(6);
+            closeTutorialModal(true);
+        });
+    }
+    if (prevBtn) {
+        prevBtn.addEventListener('click', () => {
+            if (activeTutorialSlideIdx > 0) {
+                triggerHaptic(6);
+                renderTutorialSlide(activeTutorialSlideIdx - 1);
+            }
+        });
+    }
+    if (nextBtn) {
+        nextBtn.addEventListener('click', () => {
+            const list = Array.isArray(activeTutorialSlides) && activeTutorialSlides.length ? activeTutorialSlides : TUTORIAL_SLIDES;
+            if (activeTutorialSlideIdx < list.length - 1) {
+                triggerHaptic(8);
+                renderTutorialSlide(activeTutorialSlideIdx + 1);
+            } else {
+                triggerHaptic(14);
+                closeTutorialModal(true);
+            }
+        });
+    }
+    if (modal) {
+        modal.addEventListener('click', e => {
+            if (e.target === modal) {
+                closeTutorialModal(true);
+            }
+        });
+        const dialog = modal.querySelector('.tutorial-dialog');
+        if (dialog) {
+            let tX = 0;
+            let tY = 0;
+            dialog.addEventListener('touchstart', e => {
+                if (!e.touches || e.touches.length !== 1) return;
+                tX = e.touches[0].clientX;
+                tY = e.touches[0].clientY;
+            }, { passive: true });
+            dialog.addEventListener('touchend', e => {
+                if (!e.changedTouches || e.changedTouches.length !== 1) return;
+                const dx = e.changedTouches[0].clientX - tX;
+                const dy = e.changedTouches[0].clientY - tY;
+                if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+                const list = Array.isArray(activeTutorialSlides) && activeTutorialSlides.length ? activeTutorialSlides : TUTORIAL_SLIDES;
+                if (dx < 0 && activeTutorialSlideIdx < list.length - 1) {
+                    triggerHaptic(6);
+                    renderTutorialSlide(activeTutorialSlideIdx + 1);
+                } else if (dx > 0 && activeTutorialSlideIdx > 0) {
+                    triggerHaptic(6);
+                    renderTutorialSlide(activeTutorialSlideIdx - 1);
+                }
+            }, { passive: true });
+        }
+    }
+    if (toast) {
+        toast.addEventListener('click', () => {
+            hideTutorialReminderToast();
+        });
+    }
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
+            closeTutorialModal(true);
+        }
+    });
+}
+
+/* --- 17C. CENTRE DE NOVETATS I AVISOS (GOOGLE SHEETS) + DETECTOR PWA --- */
+const ANNOUNCEMENTS_ENDPOINT = 'https://script.google.com/macros/s/AKfycbyvbISpnuoRNPZ9RPEHy6iRm4jOF3_O3IMPV6J3nD7BapgMEZXrupMDL3mPQ6Wnrzpzjw/exec?action=announcements';
+const ANNOUNCEMENTS_CACHE_KEY = 'finances_announcements_cache_v1';
+const ANNOUNCEMENTS_READ_KEY = 'finances_announcements_read_v1';
+let cachedAnnouncementsList = [];
+let swWaitingWorker = null;
+
+function loadCachedAnnouncements() {
+    try {
+        const raw = localStorage.getItem(ANNOUNCEMENTS_CACHE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        cachedAnnouncementsList = Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+        cachedAnnouncementsList = [];
+    }
+    return cachedAnnouncementsList;
+}
+
+function getReadAnnouncementIds() {
+    try {
+        const raw = localStorage.getItem(ANNOUNCEMENTS_READ_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return new Set(Array.isArray(parsed) ? parsed.map(String) : []);
+    } catch (_) {
+        return new Set();
+    }
+}
+
+function markAnnouncementsAsRead(list) {
+    try {
+        const readSet = getReadAnnouncementIds();
+        (Array.isArray(list) ? list : cachedAnnouncementsList).forEach(item => {
+            if (item && item.id != null) readSet.add(String(item.id));
+        });
+        localStorage.setItem(ANNOUNCEMENTS_READ_KEY, JSON.stringify(Array.from(readSet)));
+    } catch (_) { }
+    updateAnnouncementsBadges();
+}
+
+function getUnreadAnnouncements(list) {
+    const items = Array.isArray(list) ? list : cachedAnnouncementsList;
+    const readSet = getReadAnnouncementIds();
+    return items.filter(item => item && item.id != null && !readSet.has(String(item.id)));
+}
+
+function updateAnnouncementsBadges() {
+    const unreadCount = getUnreadAnnouncements(cachedAnnouncementsList).length;
+    const drawerDot = document.getElementById('drawer-news-dot');
+    const drawerBadge = document.getElementById('drawer-news-badge');
+    if (drawerDot) drawerDot.classList.toggle('hidden', unreadCount === 0);
+    if (drawerBadge) {
+        drawerBadge.textContent = unreadCount > 9 ? '9+' : String(unreadCount);
+        drawerBadge.classList.toggle('hidden', unreadCount === 0);
+    }
+}
+
+function normalizeAnnouncementsPayload(data) {
+    const rawArr = Array.isArray(data)
+        ? data
+        : (data && Array.isArray(data.announcements) ? data.announcements : []);
+    return rawArr
+        .filter(item => item && (item.title || item.message))
+        .map((item, idx) => {
+            const rawType = String(item.type || 'novetat').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            let type = 'novetat';
+            if (rawType.includes('actual') || rawType.includes('update')) type = 'actualitzacio';
+            else if (rawType.includes('tema') || rawType.includes('theme')) type = 'tema';
+            else if (rawType.includes('avis') || rawType.includes('alert') || rawType.includes('warn')) type = 'avis';
+            return {
+                id: String(item.id || `${item.date || 'msg'}-${idx}-${String(item.title || '').slice(0, 16)}`),
+                title: String(item.title || '').trim(),
+                message: String(item.message || '').trim(),
+                type,
+                date: String(item.date || '').trim()
+            };
+        });
+}
+
+function renderAnnouncementsList(list, statusMsg = '') {
+    const container = document.getElementById('announcements-list');
+    if (!container) return;
+    const items = Array.isArray(list) ? list : cachedAnnouncementsList;
+    const readSet = getReadAnnouncementIds();
+
+    if (statusMsg && items.length === 0) {
+        container.innerHTML = `<div class="announcements-empty">${escapeHtml(statusMsg)}</div>`;
+        return;
+    }
+
+    if (!items.length) {
+        container.innerHTML = `<div class="announcements-empty">${escapeHtml(t('news_empty'))}</div>`;
+        return;
+    }
+
+    const typeLabelMap = {
+        actualitzacio: t('news_type_actualitzacio'),
+        tema: t('news_type_tema'),
+        avis: t('news_type_avis'),
+        novetat: t('news_type_novetat')
+    };
+
+    const statusBanner = statusMsg
+        ? `<div class="small-muted" style="text-align:center;font-size:0.74rem;padding-bottom:2px;">${escapeHtml(statusMsg)}</div>`
+        : '';
+
+    container.innerHTML = statusBanner + items.map(item => {
+        const isUnread = !readSet.has(String(item.id));
+        const pillLabel = typeLabelMap[item.type] || typeLabelMap.novetat;
+        return `
+          <article class="announcement-card${isUnread ? ' is-unread' : ''}">
+            <div class="announcement-card-meta">
+              <span class="announcement-type-pill type-${escapeHtml(item.type)}">${escapeHtml(pillLabel)}</span>
+              ${item.date ? `<span class="announcement-date">${escapeHtml(item.date)}</span>` : ''}
+            </div>
+            ${item.title ? `<h4 class="announcement-title">${escapeHtml(item.title)}</h4>` : ''}
+            ${item.message ? `<p class="announcement-body">${escapeHtml(item.message)}</p>` : ''}
+          </article>
+        `;
+    }).join('');
+}
+
+function openAnnouncementsModal(shouldRefresh = false) {
+    const modal = document.getElementById('modal-announcements');
+    if (!modal) return;
+    loadCachedAnnouncements();
+    renderAnnouncementsList(cachedAnnouncementsList);
+    modal.classList.remove('hidden');
+    if (shouldRefresh) {
+        fetchAnnouncements({ autoPopup: false, showStatusInModal: true });
+    }
+}
+
+function closeAnnouncementsModal() {
+    const modal = document.getElementById('modal-announcements');
+    if (modal) modal.classList.add('hidden');
+    markAnnouncementsAsRead(cachedAnnouncementsList);
+}
+
+async function fetchAnnouncements({ autoPopup = false, showStatusInModal = false } = {}) {
+    loadCachedAnnouncements();
+    updateAnnouncementsBadges();
+
+    if (showStatusInModal) {
+        renderAnnouncementsList(cachedAnnouncementsList, t('news_checking'));
+    }
+
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        if (showStatusInModal) {
+            renderAnnouncementsList(cachedAnnouncementsList, t('news_offline'));
+        }
+        return cachedAnnouncementsList;
+    }
+
+    try {
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
+        const res = await fetch(ANNOUNCEMENTS_ENDPOINT, {
+            method: 'GET',
+            cache: 'no-store',
+            signal: ctrl ? ctrl.signal : undefined
+        });
+        if (timer) clearTimeout(timer);
+        if (!res.ok) throw new Error('http_' + res.status);
+        const json = await res.json();
+        const normalized = normalizeAnnouncementsPayload(json);
+        cachedAnnouncementsList = normalized;
+        try {
+            localStorage.setItem(ANNOUNCEMENTS_CACHE_KEY, JSON.stringify(normalized));
+        } catch (_) { }
+        updateAnnouncementsBadges();
+
+        const modal = document.getElementById('modal-announcements');
+        if (showStatusInModal || (modal && !modal.classList.contains('hidden'))) {
+            renderAnnouncementsList(cachedAnnouncementsList);
+        }
+
+        if (autoPopup && getUnreadAnnouncements(cachedAnnouncementsList).length > 0) {
+            const anyModalOpen = !!document.querySelector('.modal-backdrop:not(.hidden)');
+            const onboardingVisible = !document.getElementById('onboarding-view')?.classList.contains('hidden');
+            if (!anyModalOpen && !onboardingVisible) {
+                openAnnouncementsModal(false);
+            }
+        }
+        return cachedAnnouncementsList;
+    } catch (_) {
+        if (showStatusInModal) {
+            renderAnnouncementsList(cachedAnnouncementsList, t('news_offline'));
+        }
+        return cachedAnnouncementsList;
+    }
+}
+
+function showSwUpdateBanner(waitingWorker) {
+    if (waitingWorker) swWaitingWorker = waitingWorker;
+    const banner = document.getElementById('sw-update-banner');
+    if (banner) banner.classList.remove('hidden');
+}
+
+function registerServiceWorkerWithUpdater() {
+    if (!('serviceWorker' in navigator) || (location.protocol !== 'https:' && location.protocol !== 'http:')) {
+        return;
+    }
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloadedForUpdate = false;
+
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (hadController && !reloadedForUpdate) {
+            showSwUpdateBanner(null);
+        }
+    });
+
+    navigator.serviceWorker.register('./sw.js').then(reg => {
+        if (!reg) return;
+        if (reg.waiting && hadController) {
+            showSwUpdateBanner(reg.waiting);
+        }
+        reg.addEventListener('updatefound', () => {
+            const newWorker = reg.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener('statechange', () => {
+                if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                    showSwUpdateBanner(newWorker);
+                }
+            });
+        });
+    }).catch(() => { });
+
+    const btnUpdateNow = document.getElementById('btn-sw-update-now');
+    const btnUpdateBackup = document.getElementById('btn-sw-update-backup');
+    const btnDismiss = document.getElementById('btn-sw-update-dismiss');
+    if (btnUpdateBackup) {
+        btnUpdateBackup.addEventListener('click', () => {
+            triggerHaptic(10);
+            exportBackupJSON();
+        });
+    }
+    if (btnUpdateNow) {
+        btnUpdateNow.addEventListener('click', () => {
+            reloadedForUpdate = true;
+            if (swWaitingWorker) {
+                try { swWaitingWorker.postMessage({ type: 'SKIP_WAITING' }); } catch (_) { }
+            }
+            window.location.reload();
+        });
+    }
+    if (btnDismiss) {
+        btnDismiss.addEventListener('click', () => {
+            document.getElementById('sw-update-banner')?.classList.add('hidden');
+        });
+    }
+}
+
+/* --- 17D. RESUM ANUAL COMPLET (WRAPPED ANUAL + COMPARACIÓ ENTRE ANYS) --- */
+function getAvailableAnnualYears() {
+    const yearSet = new Set();
+    const curYear = Number(String(state.currentYearMonth || '').slice(0, 4)) || new Date().getFullYear();
+    yearSet.add(curYear);
+    Object.keys(state.monthlyCycles || {}).forEach(ym => {
+        const y = Number(String(ym).slice(0, 4));
+        if (y >= 2000 && y <= 2100) yearSet.add(y);
+    });
+    (state.transactions || []).forEach(tx => {
+        const y = Number(String(tx.ym || tx.date || '').slice(0, 4));
+        if (y >= 2000 && y <= 2100) yearSet.add(y);
+    });
+    return Array.from(yearSet).sort((a, b) => b - a);
+}
+
+function computeAnnualSummary(year) {
+    const yStr = String(year);
+    const months = [];
+    const catTotals = {};
+    let totalIncome = 0;
+    let totalSpent = 0;
+    let totalSaved = 0;
+    let activeMonthsCount = 0;
+    let bestStreak = 0;
+    let curStreak = 0;
+
+    for (let m = 1; m <= 12; m++) {
+        const ym = `${yStr}-${String(m).padStart(2, '0')}`;
+        const hasCycle = Boolean(state.monthlyCycles && state.monthlyCycles[ym]);
+        const monthTxs = (state.transactions || []).filter(tx => tx.ym === ym && !tx.isPending);
+        if (!hasCycle && monthTxs.length === 0) {
+            months.push({ m, ym, hasData: false, income: 0, spent: 0, saved: 0 });
+            curStreak = 0;
+            continue;
+        }
+        const st = calculateMonthStats(ym);
+        const income = Number(st.totalMonthBudget || 0);
+        const spent = Number(st.totalSpentMonth || 0) + Number(st.irregularMonthDeduction || 0);
+        const saved = (state.monthlyCycles[ym] && state.monthlyCycles[ym].isClosed)
+            ? Number(state.monthlyCycles[ym].finalSaved || 0)
+            : Math.max(0, income - spent);
+
+        totalIncome += income;
+        totalSpent += spent;
+        totalSaved += saved;
+        activeMonthsCount += 1;
+
+        if (saved > 0) {
+            curStreak += 1;
+            if (curStreak > bestStreak) bestStreak = curStreak;
+        } else {
+            curStreak = 0;
+        }
+
+        Object.entries(st.spentByCategory || {}).forEach(([cid, val]) => {
+            const v = Number(val || 0);
+            if (v > 0) catTotals[cid] = (catTotals[cid] || 0) + v;
+        });
+        if (Number(st.uncategorizedSpentMonth || 0) > 0) {
+            catTotals[UNCATEGORIZED_ID] = (catTotals[UNCATEGORIZED_ID] || 0) + Number(st.uncategorizedSpentMonth);
+        }
+
+        months.push({ m, ym, hasData: true, income, spent, saved });
+    }
+
+    const spentMonths = months.filter(x => x.hasData && x.spent > 0);
+    const maxMonth = spentMonths.length ? spentMonths.reduce((a, b) => (b.spent > a.spent ? b : a), spentMonths[0]) : null;
+    const minMonth = spentMonths.length ? spentMonths.reduce((a, b) => (b.spent < a.spent ? b : a), spentMonths[0]) : null;
+    const avgMonthlySpent = activeMonthsCount > 0 ? totalSpent / activeMonthsCount : 0;
+    const savingsRate = totalIncome > 0 ? Math.round((totalSaved / totalIncome) * 100) : 0;
+
+    const yearTxs = (state.transactions || []).filter(tx => !tx.isPending && String(tx.ym || '').startsWith(yStr + '-'));
+    const antTxs = yearTxs.filter(tx => tx.type === 'regular' && Number(tx.amount || 0) > 0 && Number(tx.amount || 0) <= 10);
+    const antSum = antTxs.reduce((s, tx) => s + Number(tx.amount || 0), 0);
+    const completedGoals = (state.savingsGoals || []).filter(g => Number(g.targetAmount || 0) > 0 && Number(g.savedAmount || 0) >= Number(g.targetAmount || 0)).length;
+
+    const categoryRanking = Object.entries(catTotals)
+        .map(([cid, amount]) => {
+            const cat = getCategoryById(cid);
+            return {
+                id: cid,
+                name: cat.name,
+                emoji: cat.emoji,
+                color: cat.color || '#64748B',
+                amount,
+                monthlyAvg: activeMonthsCount > 0 ? amount / activeMonthsCount : amount,
+                pct: totalSpent > 0 ? Math.round((amount / totalSpent) * 100) : 0
+            };
+        })
+        .sort((a, b) => b.amount - a.amount);
+
+    return {
+        year,
+        months,
+        activeMonthsCount,
+        totalIncome,
+        totalSpent,
+        totalSaved,
+        savingsRate,
+        avgMonthlySpent,
+        maxMonth,
+        minMonth,
+        bestStreak,
+        txCount: yearTxs.length,
+        antCount: antTxs.length,
+        antSum,
+        completedGoals,
+        categoryRanking
+    };
+}
+
+function renderAnnualWrappedModal(selectedYear) {
+    const years = getAvailableAnnualYears();
+    const year = years.includes(Number(selectedYear)) ? Number(selectedYear) : years[0];
+    const pillsEl = document.getElementById('annual-year-pills');
+    const bodyEl = document.getElementById('annual-wrapped-body');
+    const titleEl = document.getElementById('annual-wrapped-title');
+    if (titleEl) titleEl.textContent = `${t('annual_modal_title')} ${year}`;
+
+    if (pillsEl) {
+        pillsEl.innerHTML = years.map(y => `
+          <button type="button" class="annual-year-pill${y === year ? ' active' : ''}" data-annual-year="${y}">${y}</button>
+        `).join('');
+        pillsEl.querySelectorAll('[data-annual-year]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                triggerHaptic(6);
+                renderAnnualWrappedModal(Number(btn.getAttribute('data-annual-year')));
+            });
+        });
+    }
+
+    if (!bodyEl) return;
+    const data = computeAnnualSummary(year);
+    const prevYear = year - 1;
+    const prevData = years.includes(prevYear) ? computeAnnualSummary(prevYear) : null;
+    const hasYoY = Boolean(prevData && prevData.activeMonthsCount > 0);
+    const isInk = isInkThemeActive();
+
+    const monthShortLabels = (state.user.language === 'en')
+        ? ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']
+        : (state.user.language === 'es'
+            ? ['E', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']
+            : ['G', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']);
+
+    const monthNameFor = (mObj) => mObj ? formatMonthTitle(mObj.ym).split(' ')[0] : '—';
+
+    let yoyHtml = '';
+    if (hasYoY) {
+        const savedDiff = data.totalSaved - prevData.totalSaved;
+        const spentDiff = data.totalSpent - prevData.totalSpent;
+        const spentPct = prevData.totalSpent > 0 ? Math.round((spentDiff / prevData.totalSpent) * 100) : 0;
+        const savedPct = prevData.totalSaved > 0 ? Math.round((savedDiff / prevData.totalSaved) * 100) : 0;
+        const rateDiff = data.savingsRate - prevData.savingsRate;
+        yoyHtml = `
+          <div class="annual-yoy-banner">
+            <strong>${escapeHtml(t('annual_yoy_title', { prevYear }))}</strong>
+            <div class="annual-yoy-chips privacy-sensitive">
+              <span class="annual-yoy-chip ${savedDiff >= 0 ? 'good' : 'warn'}">${escapeHtml(t('annual_kpi_saved'))}: ${savedDiff >= 0 ? '+' : ''}${formatMoney(savedDiff)}${prevData.totalSaved > 0 ? ` (${savedPct >= 0 ? '+' : ''}${savedPct}%)` : ''}</span>
+              <span class="annual-yoy-chip ${spentDiff <= 0 ? 'good' : 'warn'}">${escapeHtml(t('annual_kpi_spent'))}: ${spentDiff >= 0 ? '+' : ''}${formatMoney(spentDiff)}${prevData.totalSpent > 0 ? ` (${spentPct >= 0 ? '+' : ''}${spentPct}%)` : ''}</span>
+              <span class="annual-yoy-chip ${rateDiff >= 0 ? 'good' : 'warn'}">${escapeHtml(t('annual_kpi_rate'))}: ${rateDiff >= 0 ? '+' : ''}${rateDiff} pts</span>
+            </div>
+          </div>
+        `;
+    } else {
+        yoyHtml = `<div class="annual-yoy-banner"><span class="small-muted">${escapeHtml(t('annual_yoy_none'))}</span></div>`;
+    }
+
+    // Build 12-month SVG bar chart with Max, Min, and Avg dashed line
+    const maxBarVal = Math.max(10, ...data.months.map(m => m.spent));
+    const chartH = 112;
+    const chartW = 340;
+    const barSlot = chartW / 12;
+    const avgY = Math.round(chartH - (data.avgMonthlySpent / maxBarVal) * (chartH - 18));
+    const barsSvg = data.months.map((mObj, idx) => {
+        const h = mObj.spent > 0 ? Math.max(6, Math.round((mObj.spent / maxBarVal) * (chartH - 22))) : 2;
+        const x = Math.round(idx * barSlot + 5);
+        const y = chartH - h;
+        const w = Math.max(10, Math.round(barSlot - 10));
+        const isMax = data.maxMonth && data.maxMonth.m === mObj.m && mObj.spent > 0;
+        const isMin = data.minMonth && data.minMonth.m === mObj.m && mObj.spent > 0 && (!isMax || data.activeMonthsCount === 1);
+        let fill = isInk ? 'currentColor' : 'var(--accent)';
+        let opacity = mObj.spent > 0 ? '0.82' : '0.18';
+        if (!isInk && isMax) { fill = '#EF4444'; opacity = '0.96'; }
+        else if (!isInk && isMin) { fill = '#10B981'; opacity = '0.96'; }
+        return `
+          <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${fill}" opacity="${opacity}" />
+          <text x="${x + w / 2}" y="${chartH + 14}" text-anchor="middle" font-size="9.5" font-weight="700" fill="currentColor" opacity="0.72">${monthShortLabels[idx]}</text>
+        `;
+    }).join('');
+
+    const prevCatMap = {};
+    if (hasYoY) {
+        prevData.categoryRanking.forEach(c => { prevCatMap[c.id] = c.amount; });
+    }
+
+    const catsHtml = data.categoryRanking.length > 0
+        ? data.categoryRanking.slice(0, 8).map(c => {
+            const effCol = getEffectiveColor(c.color);
+            let yoyTag = '';
+            if (hasYoY && prevCatMap[c.id] > 0) {
+                const dPct = Math.round(((c.amount - prevCatMap[c.id]) / prevCatMap[c.id]) * 100);
+                yoyTag = ` · ${dPct >= 0 ? '+' : ''}${dPct}% vs ${prevYear}`;
+            }
+            return `
+              <div class="annual-cat-row">
+                <div class="annual-cat-top">
+                  <span class="annual-cat-name">
+                    <span class="cat-emoji" style="width:24px;height:24px;font-size:0.8rem;${getCategoryEmojiInlineStyle(effCol, isInk)}">${renderCategoryGlyph(c.emoji)}</span>
+                    <span>${escapeHtml(c.name)}</span>
+                  </span>
+                  <strong class="privacy-sensitive">${formatMoney(c.amount)} (${c.pct}%)</strong>
+                </div>
+                <div class="cat-progress-track" style="height:5px;">
+                  <div class="cat-progress-fill" style="${getCategoryFillInlineStyle(Math.min(100, c.pct), effCol, isInk)}"></div>
+                </div>
+                <div class="annual-cat-meta privacy-sensitive">
+                  <span>${escapeHtml(t('annual_chart_avg', { avg: formatMoney(c.monthlyAvg) }))}${escapeHtml(yoyTag)}</span>
+                </div>
+              </div>
+            `;
+        }).join('')
+        : `<p class="small-muted" style="text-align:center;padding:8px 0;">${escapeHtml(t('annual_cats_empty'))}</p>`;
+
+    bodyEl.innerHTML = `
+      ${yoyHtml}
+      <div class="annual-kpi-grid">
+        <div class="annual-kpi-card">
+          <span class="annual-kpi-label">${escapeHtml(t('annual_kpi_income'))}</span>
+          <span class="annual-kpi-val privacy-sensitive">${formatMoney(data.totalIncome)}</span>
+        </div>
+        <div class="annual-kpi-card">
+          <span class="annual-kpi-label">${escapeHtml(t('annual_kpi_spent'))}</span>
+          <span class="annual-kpi-val privacy-sensitive">${formatMoney(data.totalSpent)}</span>
+        </div>
+        <div class="annual-kpi-card">
+          <span class="annual-kpi-label">${escapeHtml(t('annual_kpi_saved'))}</span>
+          <span class="annual-kpi-val privacy-sensitive">${formatMoney(data.totalSaved)}</span>
+        </div>
+        <div class="annual-kpi-card">
+          <span class="annual-kpi-label">${escapeHtml(t('annual_kpi_rate'))}</span>
+          <span class="annual-kpi-val">${data.savingsRate}%</span>
+        </div>
+        <div class="annual-kpi-card">
+          <span class="annual-kpi-label">${escapeHtml(t('annual_kpi_max'))}</span>
+          <span class="annual-kpi-val privacy-sensitive">${data.maxMonth ? formatMoney(data.maxMonth.spent) : '—'}</span>
+          <span class="annual-kpi-sub">${escapeHtml(monthNameFor(data.maxMonth))}</span>
+        </div>
+        <div class="annual-kpi-card">
+          <span class="annual-kpi-label">${escapeHtml(t('annual_kpi_min'))}</span>
+          <span class="annual-kpi-val privacy-sensitive">${data.minMonth ? formatMoney(data.minMonth.spent) : '—'}</span>
+          <span class="annual-kpi-sub">${escapeHtml(monthNameFor(data.minMonth))}</span>
+        </div>
+      </div>
+
+      <div class="annual-section-card">
+        <div class="annual-section-head">
+          <strong>${escapeHtml(t('annual_chart_title'))}</strong>
+          <span class="badge-tag nowrap-pill privacy-sensitive">${escapeHtml(t('annual_chart_avg', { avg: formatMoney(data.avgMonthlySpent) }))}</span>
+        </div>
+        <svg viewBox="0 0 ${chartW} ${chartH + 20}" width="100%" height="136" style="display:block;color:var(--text-primary);" aria-hidden="true">
+          ${data.avgMonthlySpent > 0 ? `<line x1="2" y1="${avgY}" x2="${chartW - 2}" y2="${avgY}" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.45" />` : ''}
+          ${barsSvg}
+        </svg>
+      </div>
+
+      <div class="annual-section-card">
+        <div class="annual-section-head">
+          <strong>${escapeHtml(t('annual_cats_title'))}</strong>
+        </div>
+        <div class="annual-cat-list">${catsHtml}</div>
+      </div>
+
+      <div class="annual-section-card">
+        <div class="annual-section-head">
+          <strong>${escapeHtml(t('annual_hl_title'))}</strong>
+        </div>
+        <div class="annual-highlights-grid">
+          <div class="annual-kpi-card">
+            <span class="annual-kpi-label">${escapeHtml(t('annual_hl_streak'))}</span>
+            <span class="annual-kpi-val">${data.bestStreak} m</span>
+          </div>
+          <div class="annual-kpi-card">
+            <span class="annual-kpi-label">${escapeHtml(t('annual_hl_txs'))}</span>
+            <span class="annual-kpi-val">${data.txCount}</span>
+          </div>
+          <div class="annual-kpi-card">
+            <span class="annual-kpi-label">${escapeHtml(t('annual_hl_goals'))}</span>
+            <span class="annual-kpi-val">${data.completedGoals}</span>
+          </div>
+          <div class="annual-kpi-card">
+            <span class="annual-kpi-label">${escapeHtml(t('annual_hl_ants'))}</span>
+            <span class="annual-kpi-val privacy-sensitive">${formatMoney(data.antSum)}</span>
+            <span class="annual-kpi-sub">${data.antCount} tx</span>
+          </div>
+        </div>
+      </div>
+    `;
+}
+
+function openAnnualWrappedModal(year) {
+    const modal = document.getElementById('modal-annual-wrapped');
+    if (!modal) return;
+    renderAnnualWrappedModal(year);
+    modal.classList.remove('hidden');
+}
+
+function initAnnualWrappedBindings() {
+    const btnOpen = document.getElementById('btn-open-annual-wrapped');
+    const btnClose = document.getElementById('btn-annual-wrapped-close');
+    const modal = document.getElementById('modal-annual-wrapped');
+    if (btnOpen) {
+        btnOpen.addEventListener('click', () => {
+            triggerHaptic(8);
+            const activeY = Number(String(getActiveViewYm() || '').slice(0, 4)) || new Date().getFullYear();
+            openAnnualWrappedModal(activeY);
+        });
+    }
+    if (btnClose) {
+        btnClose.addEventListener('click', () => {
+            triggerHaptic(6);
+            if (modal) modal.classList.add('hidden');
+        });
+    }
+    if (modal) {
+        modal.addEventListener('click', e => {
+            if (e.target === modal) modal.classList.add('hidden');
+        });
+    }
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
+            modal.classList.add('hidden');
+        }
+    });
+}
+
+function initAnnouncementsBindings() {
+    loadCachedAnnouncements();
+    updateAnnouncementsBadges();
+
+    const btnDrawerNews = document.getElementById('btn-drawer-news');
+    const btnRefresh = document.getElementById('btn-announcements-refresh');
+    const btnClose = document.getElementById('btn-announcements-close');
+    const modal = document.getElementById('modal-announcements');
+
+    if (btnDrawerNews) {
+        btnDrawerNews.addEventListener('click', () => {
+            closeSideDrawer();
+            triggerHaptic(8);
+            openAnnouncementsModal(true);
+        });
+    }
+    if (btnRefresh) {
+        btnRefresh.addEventListener('click', () => {
+            triggerHaptic(6);
+            fetchAnnouncements({ autoPopup: false, showStatusInModal: true });
+        });
+    }
+    if (btnClose) {
+        btnClose.addEventListener('click', () => {
+            triggerHaptic(6);
+            closeAnnouncementsModal();
+        });
+    }
+    if (modal) {
+        modal.addEventListener('click', e => {
+            if (e.target === modal) closeAnnouncementsModal();
+        });
+    }
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
+            closeAnnouncementsModal();
+        }
+    });
+}
+
+/* --- 18. NAVEGACIÓ TÀCTIL ELÀSTICA PER SWIPE LATERAL I TRANSICIONS NATIVES --- */
+function initSwipeNavigation() {
     const mainArea = document.querySelector('.main-scroll-area');
     if (!mainArea) return;
 
-    const mainTabsOrder = ['tab-home', 'tab-timeline', 'tab-analytics', 'tab-advisor'];
     let touchStartX = 0;
     let touchStartY = 0;
+    let touchStartTime = 0;
+    let lockedAxis = null;
     let ignoreSwipe = false;
+    let activePageEl = null;
+    let activeIdx = -1;
+
+    const isAnyOverlayOpen = () => {
+        const drawer = document.getElementById('side-drawer');
+        if (drawer && drawer.classList.contains('open')) return true;
+        if (document.querySelector('.modal-backdrop:not(.hidden)')) return true;
+        const wrapped = document.getElementById('wrapped-modal');
+        if (wrapped && !wrapped.classList.contains('hidden')) return true;
+        return false;
+    };
+
+    const isGuardedSwipeTarget = (target) => {
+        if (!target || typeof target.closest !== 'function') return false;
+        const tag = (target.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || tag === 'canvas') return true;
+        return Boolean(
+            target.closest('input, textarea, select, canvas, button.seg-btn, .analytics-filter-pills, .tl-quick-type-pills, .tl-Multi-pills, .hero-summary-card, .draggable-cat-item')
+        );
+    };
+
+    const clearDragStyles = (el) => {
+        if (!el) return;
+        el.style.transition = '';
+        el.style.transform = '';
+        el.style.opacity = '';
+        el.style.willChange = '';
+    };
 
     mainArea.addEventListener('touchstart', e => {
-        if (!e.touches || e.touches.length !== 1) return;
-        const tag = (e.target.tagName || '').toLowerCase();
-        if (
-            tag === 'input' || tag === 'select' || tag === 'canvas' ||
-            e.target.closest('.draggable-cat-item') ||
-            e.target.closest('.tl-Multi-pills')
-        ) {
+        lockedAxis = null;
+        activePageEl = null;
+        activeIdx = -1;
+
+        if (!e.touches || e.touches.length !== 1 || isAnyOverlayOpen() || isGuardedSwipeTarget(e.target)) {
             ignoreSwipe = true;
             return;
         }
-        ignoreSwipe = false;
-        touchStartX = e.touches[0].clientX;
-        touchStartY = e.touches[0].clientY;
-    }, { passive: true });
 
-    mainArea.addEventListener('touchend', e => {
-        if (ignoreSwipe || !e.changedTouches || e.changedTouches.length !== 1) return;
-        const dx = e.changedTouches[0].clientX - touchStartX;
-        const dy = e.changedTouches[0].clientY - touchStartY;
-
-        // Només activar si el lliscament és clarament horitzontal (> 64px)
-        if (Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 1.45) return;
-
-        const currentVisibleTab = mainTabsOrder.find(id => {
+        const currentVisibleId = MAIN_TAB_ORDER.find(id => {
             const el = document.getElementById(id);
             return el && !el.classList.contains('hidden');
         });
-        if (!currentVisibleTab) return;
+        if (!currentVisibleId) {
+            ignoreSwipe = true;
+            return;
+        }
 
-        const curIdx = mainTabsOrder.indexOf(currentVisibleTab);
-        const nextIdx = dx < 0 ? curIdx + 1 : curIdx - 1;
-        if (nextIdx < 0 || nextIdx >= mainTabsOrder.length) return;
-
-        const nextTabId = mainTabsOrder[nextIdx];
-        triggerHaptic(10);
-        switchActiveTabPage(nextTabId, dx < 0 ? 'left' : 'right');
+        ignoreSwipe = false;
+        activePageEl = document.getElementById(currentVisibleId);
+        activeIdx = MAIN_TAB_ORDER.indexOf(currentVisibleId);
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+        touchStartTime = performance.now();
     }, { passive: true });
+
+    mainArea.addEventListener('touchmove', e => {
+        if (ignoreSwipe || !activePageEl || !e.touches || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - touchStartX;
+        const dy = e.touches[0].clientY - touchStartY;
+
+        if (!lockedAxis) {
+            if (Math.abs(dy) > 12 && Math.abs(dy) >= Math.abs(dx)) {
+                lockedAxis = 'y';
+                return;
+            }
+            if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+                lockedAxis = 'x';
+                if (activePageEl._tabAnimTimer) {
+                    clearTimeout(activePageEl._tabAnimTimer);
+                    activePageEl._tabAnimTimer = null;
+                }
+                activePageEl.classList.remove('tab-enter-from-right', 'tab-enter-from-left');
+                activePageEl.style.transition = 'none';
+                activePageEl.style.willChange = 'transform, opacity';
+            } else {
+                return;
+            }
+        }
+
+        if (lockedAxis === 'x') {
+            if (e.cancelable) e.preventDefault();
+            const atEdge = (dx > 0 && activeIdx === 0) || (dx < 0 && activeIdx === MAIN_TAB_ORDER.length - 1);
+            const resistance = atEdge ? 0.10 : 0.28;
+            const tx = dx * resistance;
+            const op = 1 - Math.min(0.22, Math.abs(dx) / 500);
+            activePageEl.style.transform = `translate3d(${tx.toFixed(1)}px, 0, 0)`;
+            activePageEl.style.opacity = op.toFixed(3);
+        }
+    }, { passive: false });
+
+    const finishSwipe = (e, isEnd) => {
+        if (ignoreSwipe || lockedAxis !== 'x' || !activePageEl) {
+            lockedAxis = null;
+            activePageEl = null;
+            activeIdx = -1;
+            return;
+        }
+
+        const el = activePageEl;
+        const curIdx = activeIdx;
+        const touch = (e.changedTouches && e.changedTouches[0]) || null;
+        const dx = touch ? (touch.clientX - touchStartX) : 0;
+        const dt = performance.now() - touchStartTime;
+
+        lockedAxis = null;
+        activePageEl = null;
+        activeIdx = -1;
+
+        const nextIdx = dx < 0 ? curIdx + 1 : curIdx - 1;
+        const shouldSwitch = isEnd && (Math.abs(dx) >= 56 || (Math.abs(dx) >= 32 && dt < 220));
+
+        if (shouldSwitch && nextIdx >= 0 && nextIdx < MAIN_TAB_ORDER.length) {
+            clearDragStyles(el);
+            triggerHaptic(8);
+            switchActiveTabPage(MAIN_TAB_ORDER[nextIdx], dx < 0 ? 'left' : 'right');
+            return;
+        }
+
+        el.style.transition = 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease';
+        el.style.transform = 'translate3d(0, 0, 0)';
+        el.style.opacity = '1';
+        const onSpringEnd = () => {
+            clearDragStyles(el);
+            if (el._swipeSpringTimer) {
+                clearTimeout(el._swipeSpringTimer);
+                el._swipeSpringTimer = null;
+            }
+        };
+        el.addEventListener('transitionend', onSpringEnd, { once: true });
+        el._swipeSpringTimer = setTimeout(onSpringEnd, 240);
+    };
+
+    mainArea.addEventListener('touchend', e => finishSwipe(e, true), { passive: true });
+    mainArea.addEventListener('touchcancel', e => finishSwipe(e, false), { passive: true });
+
+    // Bonus: lliscar cap a l'esquerra sobre el calaix lateral (#side-drawer) per tancar-lo
+    const drawer = document.getElementById('side-drawer');
+    if (drawer) {
+        let dStartX = 0;
+        let dStartY = 0;
+        let dTracking = false;
+        drawer.addEventListener('touchstart', e => {
+            if (!drawer.classList.contains('open') || !e.touches || e.touches.length !== 1) {
+                dTracking = false;
+                return;
+            }
+            dTracking = true;
+            dStartX = e.touches[0].clientX;
+            dStartY = e.touches[0].clientY;
+        }, { passive: true });
+        drawer.addEventListener('touchend', e => {
+            if (!dTracking || !drawer.classList.contains('open') || !e.changedTouches || e.changedTouches.length !== 1) {
+                dTracking = false;
+                return;
+            }
+            dTracking = false;
+            const dx = e.changedTouches[0].clientX - dStartX;
+            const dy = e.changedTouches[0].clientY - dStartY;
+            if (dx < -55 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+                triggerHaptic(6);
+                closeSideDrawer();
+            }
+        }, { passive: true });
+    }
+}
+
+function initHorizontalSwipeNavigation() {
+    return initSwipeNavigation();
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
-        navigator.serviceWorker.register('./sw.js').catch(() => { });
+    applyPlatformAttributes();
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+        const standaloneMql = window.matchMedia('(display-mode: standalone)');
+        if (standaloneMql && typeof standaloneMql.addEventListener === 'function') {
+            standaloneMql.addEventListener('change', applyPlatformAttributes);
+        }
     }
+
+    registerServiceWorkerWithUpdater();
 
     ensureV56StateStructure();
     applyThemeAndLanguage();
     initOnboarding();
-    initHorizontalSwipeNavigation();
+    initSwipeNavigation();
 
     document.addEventListener('click', e => {
         const helpBtn = e.target.closest('.help-q-btn');
@@ -10501,6 +13134,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const bAlert = document.getElementById('onb-notif-budget-alerts');
             if (bAlert) state.notifications.budgetAlerts = bAlert.checked;
             state.user.onboardingCompleted = true;
+            state.user.hasSeenTutorial = false;
+            state.user.seenTutorials = {};
             markUserActivityNow();
             state.currentYearMonth = getEffectiveYearMonthForDate(new Date());
             viewingYearMonth = state.currentYearMonth;
@@ -10508,6 +13143,11 @@ document.addEventListener('DOMContentLoaded', () => {
             saveState();
             triggerHaptic(20);
             initOnboarding();
+            setTimeout(() => {
+                if (state.user.onboardingCompleted && state.user.hasSeenTutorial === false) {
+                    maybeShowContextualTutorial('home');
+                }
+            }, 350);
         }
     });
 
@@ -10735,10 +13375,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
 
+            const irrCatId = (selectedExpenseCategoryId && selectedExpenseCategoryId !== UNCATEGORIZED_ID)
+                ? selectedExpenseCategoryId
+                : null;
             state.transactions.unshift({
                 id: editId || ('tx_' + Date.now()),
                 ym: preservedYm,
-                categoryId: null,
+                categoryId: irrCatId,
                 type: mode,
                 deductSource,
                 paidFromGoalId,
@@ -10898,6 +13541,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     const openDrawer = () => {
+        hideTutorialReminderToast();
         document.getElementById('side-drawer').classList.add('open');
         document.getElementById('drawer-overlay').classList.remove('hidden');
     };
@@ -10922,6 +13566,23 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnDrawerBackup) btnDrawerBackup.addEventListener('click', () => openSettingsModal('backup'));
     const btnDrawerBug = document.getElementById('btn-drawer-bug-report');
     if (btnDrawerBug) btnDrawerBug.addEventListener('click', () => openSettingsModal('bug_report'));
+    const btnDrawerTutorial = document.getElementById('btn-drawer-tutorial');
+    if (btnDrawerTutorial) {
+        btnDrawerTutorial.addEventListener('click', () => {
+            closeSideDrawer();
+            triggerHaptic(8);
+            openTutorialModal(0);
+        });
+    }
+
+    initTutorialModalBindings();
+    initAnnouncementsBindings();
+    initAnnualWrappedBindings();
+    if (state.onboardingCompleted) {
+        setTimeout(() => {
+            fetchAnnouncements({ autoPopup: true, showStatusInModal: false });
+        }, 2000);
+    }
 
     document.querySelectorAll('.close-modal').forEach(btn => {
         btn.addEventListener('click', () => {

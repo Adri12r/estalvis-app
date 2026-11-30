@@ -1,4 +1,4 @@
-const CACHE_NAME = 'estalvis-app-v11';
+const CACHE_NAME = 'estalvis-app-v21';
 const APP_SHELL_ASSETS = [
     './',
     './index.html',
@@ -17,6 +17,12 @@ self.addEventListener('install', event => {
             .then(cache => cache.addAll(APP_SHELL_ASSETS))
             .then(() => self.skipWaiting())
     );
+});
+
+self.addEventListener('message', event => {
+    if (event.data && event.data.type === 'SKIP_WAITING') {
+        self.skipWaiting();
+    }
 });
 
 self.addEventListener('activate', event => {
