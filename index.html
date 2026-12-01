@@ -11,16 +11,16 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="theme-color" content="#0B1E32" id="meta-theme-color" />
     <title>Finances &amp; Estalvis</title>
-    <link rel="manifest" href="manifest.json?v=22" />
-    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=22" />
-    <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png?v=22" />
-    <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-maskable-192.png?v=22" />
-    <link rel="apple-touch-icon" sizes="512x512" href="icons/icon-maskable-512.png?v=22" />
+    <link rel="manifest" href="manifest.json?v=24" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=24" />
+    <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png?v=24" />
+    <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-maskable-192.png?v=24" />
+    <link rel="apple-touch-icon" sizes="512x512" href="icons/icon-maskable-512.png?v=24" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
         rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css?v=22" />
+    <link rel="stylesheet" href="styles.css?v=24" />
 </head>
 
 <body data-theme="winter" data-btn-shape="pill" data-menu-tone="dark">
@@ -455,7 +455,7 @@
                                 <div class="hero-top-row">
                                     <div class="hero-top-meta">
                                         <span class="hero-label" data-i18n="hero_back_title">FONS D'ESTALVI I METES</span>
-                                        <div id="hero-back-total-accum" class="hero-cycle-dates privacy-sensitive">Total acumulat: 0,00 €</div>
+                                        <div id="hero-back-total-accum" class="hero-back-big-amount privacy-sensitive">0,00 €</div>
                                     </div>
                                     <button type="button" id="btn-hero-flip-back" class="hero-tap-hint hero-flip-back-btn">
                                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -503,14 +503,6 @@
                                         </span>
                                         <span id="hero-back-monthly-proj" class="privacy-sensitive">+0,00 € previst</span>
                                     </div>
-                                    <button type="button" id="btn-hero-back-new-goal" class="hero-back-new-goal-btn">
-                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                            stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
-                                            <line x1="12" y1="5" x2="12" y2="19" />
-                                            <line x1="5" y1="12" x2="19" y2="12" />
-                                        </svg>
-                                        <span data-i18n="btn_new_goal_short">Nova Meta</span>
-                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -592,18 +584,16 @@
                             </span>
                             <span data-i18n="btn_create_goal">Nova Meta d'Estalvi</span>
                         </button>
-                        <div class="ext-action-divider hidden"></div>
-                        <button type="button" id="btn-switch-back-month" class="ext-action-btn secondary-tone">
+                        <div class="ext-action-divider"></div>
+                        <button type="button" id="btn-hero-savings-to-month" class="ext-action-btn secondary-tone">
                             <span class="ext-action-icon-badge" aria-hidden="true">
                                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                    stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                                    <rect x="3" y="3" width="7" height="9" rx="2" />
-                                    <rect x="14" y="3" width="7" height="5" rx="2" />
-                                    <rect x="14" y="12" width="7" height="9" rx="2" />
-                                    <rect x="3" y="16" width="7" height="5" rx="2" />
+                                    stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="5" y1="12" x2="19" y2="12" />
+                                    <polyline points="12 5 19 12 12 19" />
                                 </svg>
                             </span>
-                            <span data-i18n="btn_view_month_cats">Categories del Mes</span>
+                            <span data-i18n="btn_send_to_month">Enviar al mes</span>
                         </button>
                     </div>
 
@@ -1790,15 +1780,49 @@
                     </span>
                     <h3 id="annual-wrapped-title" class="tutorial-title" data-i18n="annual_modal_title">Resum Anual</h3>
                 </div>
-                <button type="button" id="btn-annual-wrapped-close" class="btn-ghost tutorial-skip-btn"
-                    data-i18n="btn_close">Tancar</button>
+                <button type="button" id="btn-annual-wrapped-close" class="icon-btn close-modal sheet-close-circle"
+                    data-i18n-aria-label="aria_close" aria-label="Tancar">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
             </div>
             <div id="annual-year-pills" class="annual-year-pills" role="tablist"></div>
             <div id="annual-wrapped-body" class="annual-wrapped-body"></div>
         </div>
     </div>
 
-    <script src="app.js?v=22"></script>
+    <!-- MODAL L: ENVIAR DINERS D'ESTALVIS AL PRESSUPOST DEL MES -->
+    <div id="modal-savings-to-month" class="modal-backdrop chart-blur-backdrop hidden" role="dialog" aria-modal="true"
+        aria-labelledby="s2m-modal-title">
+        <div class="floating-chart-dialog announcements-dialog">
+            <div class="tutorial-header">
+                <h3 id="s2m-modal-title" class="tutorial-title" data-i18n="s2m_title">Enviar estalvis al mes</h3>
+                <button type="button" id="btn-s2m-close" class="icon-btn close-modal sheet-close-circle"
+                    data-i18n-aria-label="aria_close" aria-label="Tancar">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+            <p class="small-muted" id="s2m-avail-text"></p>
+            <div class="form-group" style="margin:0;">
+                <label for="s2m-amount-input" data-i18n="s2m_amount_label">Import a transferir (€)</label>
+                <input type="number" id="s2m-amount-input" class="soft-input" min="0.01" step="0.01" inputmode="decimal" placeholder="50,00" />
+            </div>
+            <p id="s2m-error-msg" class="field-error-msg hidden"></p>
+            <div class="tutorial-actions">
+                <button type="button" id="btn-s2m-confirm" class="btn-primary-accent btn-liquid-cta" style="flex:1;"
+                    data-i18n="s2m_confirm_btn">Transferir al mes</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js?v=25"></script>
 </body>
 
 </html>

@@ -527,6 +527,16 @@ const I18N = {
         annual_hl_txs: "Moviments registrats",
         annual_hl_goals: "Metes completades",
         annual_hl_ants: "Costos formiga (≤ 10 €)",
+        btn_send_to_month: "Enviar al mes",
+        s2m_title: "Enviar estalvis al mes",
+        s2m_avail: "Estalvi lliure disponible per transferir: {avail}",
+        s2m_amount_label: "Import a transferir (€)",
+        s2m_confirm_btn: "Transferir al mes",
+        s2m_err_invalid: "Introdueix un import vàlid superior a 0 €.",
+        s2m_err_over: "No tens prou estalvi lliure (disponible: {avail}).",
+        s2m_done_title: "Transferència completada",
+        s2m_done_msg: "S'han enviat {amount} dels estalvis lliures al pressupost disponible d'aquest mes.",
+        btn_close: "Tancar",
         drawer_tutorial: "Tutorial interactiu",
         tut_btn_skip: "Ometre",
         tut_btn_prev: "Enrere",
@@ -1431,6 +1441,16 @@ const I18N = {
         annual_hl_txs: "Movimientos registrados",
         annual_hl_goals: "Metas completadas",
         annual_hl_ants: "Gastos hormiga (≤ 10 €)",
+        btn_send_to_month: "Enviar al mes",
+        s2m_title: "Enviar ahorros al mes",
+        s2m_avail: "Ahorro libre disponible para transferir: {avail}",
+        s2m_amount_label: "Importe a transferir (€)",
+        s2m_confirm_btn: "Transferir al mes",
+        s2m_err_invalid: "Introduce un importe válido superior a 0 €.",
+        s2m_err_over: "No tienes suficiente ahorro libre (disponible: {avail}).",
+        s2m_done_title: "Transferencia completada",
+        s2m_done_msg: "Se han enviado {amount} de tus ahorros libres al presupuesto disponible de este mes.",
+        btn_close: "Cerrar",
         drawer_tutorial: "Tutorial interactivo",
         tut_btn_skip: "Omitir",
         tut_btn_prev: "Atrás",
@@ -2335,6 +2355,16 @@ const I18N = {
         annual_hl_txs: "Logged movements",
         annual_hl_goals: "Goals completed",
         annual_hl_ants: "Small leaks (≤ 10 €)",
+        btn_send_to_month: "Send to month",
+        s2m_title: "Send savings to month",
+        s2m_avail: "Free savings available to transfer: {avail}",
+        s2m_amount_label: "Amount to transfer (€)",
+        s2m_confirm_btn: "Transfer to month",
+        s2m_err_invalid: "Enter a valid amount greater than 0 €.",
+        s2m_err_over: "Not enough free savings (available: {avail}).",
+        s2m_done_title: "Transfer complete",
+        s2m_done_msg: "{amount} transferred from free savings into this month's available budget.",
+        btn_close: "Close",
         drawer_tutorial: "Interactive tutorial",
         tut_btn_skip: "Skip",
         tut_btn_prev: "Back",
@@ -5276,7 +5306,7 @@ function deleteTransactionById(txId) {
             const g = state.savingsGoals.find(x => x.id === tx.paidFromGoalId);
             if (g) g.savedAmount = Number((Number(g.savedAmount || 0) + Number(tx.amount)).toFixed(2));
             state.user.totalAccumulatedSavings = Number((Math.max(0, Number(state.user.totalAccumulatedSavings || 0)) + Number(tx.amount)).toFixed(2));
-        } else if ((tx.type === 'planned_irregular' || tx.type === 'unexpected') && tx.deductSource === 'savings') {
+        } else if ((tx.type === 'regular' || tx.type === 'planned_irregular' || tx.type === 'unexpected') && tx.deductSource === 'savings') {
             state.user.totalAccumulatedSavings = Number((Math.max(0, Number(state.user.totalAccumulatedSavings || 0)) + Number(tx.amount)).toFixed(2));
         }
     }
@@ -5448,6 +5478,8 @@ function calculateMonthStats(ym) {
                 if (spentFromGoalsByCategory[tx.categoryId] !== undefined) {
                     spentFromGoalsByCategory[tx.categoryId] += amt;
                 }
+            } else if (tx.deductSource === 'savings') {
+                irregularSavingsDeduction += amt;
             } else if (spentByCategory[tx.categoryId] !== undefined) {
                 spentByCategory[tx.categoryId] += amt;
                 totalSpentMonth += amt;
@@ -6191,7 +6223,7 @@ function repeatTransactionOneTap(tx) {
             showSmartAlert("alert", t('err_overdraft_title'), t('err_goal_overdraft_msg', { avail: formatMoney(Math.min(availGoal, availAccum)) }));
             return;
         }
-    } else if ((cloned.type === 'planned_irregular' || cloned.type === 'unexpected') && cloned.deductSource === 'savings') {
+    } else if ((cloned.type === 'regular' || cloned.type === 'planned_irregular' || cloned.type === 'unexpected') && cloned.deductSource === 'savings') {
         const freeSav = getSavingsGoalsSummary().freeSavings;
         if (amt > freeSav + 0.001) {
             showSmartAlert("alert", t('err_overdraft_title'), t('err_savings_overdraft_msg', { avail: formatMoney(freeSav) }));
@@ -6207,7 +6239,7 @@ function repeatTransactionOneTap(tx) {
         const g = state.savingsGoals.find(x => x.id === cloned.paidFromGoalId);
         if (g) g.savedAmount = Math.max(0, Number((Number(g.savedAmount || 0) - amt).toFixed(2)));
         state.user.totalAccumulatedSavings = Math.max(0, Number((Number(state.user.totalAccumulatedSavings || 0) - amt).toFixed(2)));
-    } else if ((cloned.type === 'planned_irregular' || cloned.type === 'unexpected') && cloned.deductSource === 'savings') {
+    } else if ((cloned.type === 'regular' || cloned.type === 'planned_irregular' || cloned.type === 'unexpected') && cloned.deductSource === 'savings') {
         state.user.totalAccumulatedSavings = Math.max(0, Number((Number(state.user.totalAccumulatedSavings || 0) - amt).toFixed(2)));
     }
 
@@ -6675,7 +6707,7 @@ function renderHeroCard(stats, win, goalsSummary) {
 
     const backAccumEl = document.getElementById('hero-back-total-accum');
     if (backAccumEl) {
-        backAccumEl.textContent = t('hero_back_total_accum', { amount: formatMoney(goalsSummary.totalAccum) });
+        backAccumEl.textContent = formatMoney(goalsSummary.totalAccum);
     }
     const backCountEl = document.getElementById('hero-back-goals-count');
     if (backCountEl) {
@@ -8860,7 +8892,15 @@ function openExpenseModal(mode = 'regular', preselectedCatId = null, editTx = nu
         titleEl.textContent = editTx ? t('exp_edit_title') : t('modal_add_expense_title');
         if (goalFundingGroup) goalFundingGroup.classList.toggle('hidden', state.savingsGoals.length === 0);
         catGroup.classList.remove('hidden');
-        irrGroup.classList.add('hidden');
+        irrGroup.classList.remove('hidden');
+        const deductSel = document.getElementById('expense-deduct-source');
+        if (deductSel) {
+            deductSel.innerHTML = `
+              <option value="month">${escapeHtml(t('deduct_from_month'))}</option>
+              <option value="savings">${escapeHtml(t('deduct_from_savings'))}</option>
+            `;
+            deductSel.value = (editTx && editTx.deductSource === 'savings') ? 'savings' : 'month';
+        }
         pendingGroup.classList.add('hidden');
         sharedGroup.classList.remove('hidden');
         const initialCat = editTx ? (editTx.categoryId || UNCATEGORIZED_ID) : preselectedCatId;
@@ -13189,6 +13229,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (
                 e.target.closest('#hero-gift-conditional-row') ||
                 e.target.closest('#btn-hero-back-new-goal') ||
+                e.target.closest('#btn-hero-savings-to-month') ||
                 e.target.closest('#btn-hero-flip-back') ||
                 e.target.closest('#hero-tap-hint-el') ||
                 e.target.closest('.hero-back-goal-chip')
@@ -13215,6 +13256,54 @@ document.addEventListener('DOMContentLoaded', () => {
         btnHeroBackNewGoal.addEventListener('click', e => {
             e.stopPropagation();
             openSavingsGoalCreatorModal();
+        });
+    }
+    const btnHeroSavingsToMonth = document.getElementById('btn-hero-savings-to-month');
+    const s2mModal = document.getElementById('modal-savings-to-month');
+    const s2mClose = document.getElementById('btn-s2m-close');
+    const s2mConfirm = document.getElementById('btn-s2m-confirm');
+    const s2mInput = document.getElementById('s2m-amount-input');
+    const s2mAvailEl = document.getElementById('s2m-avail-text');
+    const s2mErrEl = document.getElementById('s2m-error-msg');
+    if (btnHeroSavingsToMonth && s2mModal) {
+        btnHeroSavingsToMonth.addEventListener('click', e => {
+            e.stopPropagation();
+            triggerHaptic(8);
+            const freeSav = getSavingsGoalsSummary().freeSavings;
+            if (s2mAvailEl) s2mAvailEl.textContent = t('s2m_avail', { avail: formatMoney(freeSav) });
+            if (s2mInput) s2mInput.value = '';
+            if (s2mErrEl) { s2mErrEl.textContent = ''; s2mErrEl.classList.add('hidden'); }
+            s2mModal.classList.remove('hidden');
+            setTimeout(() => s2mInput && s2mInput.focus(), 60);
+        });
+    }
+    if (s2mClose && s2mModal) {
+        s2mClose.addEventListener('click', () => s2mModal.classList.add('hidden'));
+    }
+    if (s2mModal) {
+        s2mModal.addEventListener('click', e => { if (e.target === s2mModal) s2mModal.classList.add('hidden'); });
+    }
+    if (s2mConfirm && s2mModal) {
+        s2mConfirm.addEventListener('click', () => {
+            const amt = Number(String(s2mInput ? s2mInput.value : '').replace(',', '.'));
+            const freeSav = getSavingsGoalsSummary().freeSavings;
+            if (!Number.isFinite(amt) || amt <= 0) {
+                if (s2mErrEl) { s2mErrEl.textContent = t('s2m_err_invalid'); s2mErrEl.classList.remove('hidden'); }
+                return;
+            }
+            if (amt > freeSav + 0.001) {
+                if (s2mErrEl) { s2mErrEl.textContent = t('s2m_err_over', { avail: formatMoney(freeSav) }); s2mErrEl.classList.remove('hidden'); }
+                return;
+            }
+            state.user.totalAccumulatedSavings = Math.max(0, Number((Number(state.user.totalAccumulatedSavings || 0) - amt).toFixed(2)));
+            const curCycle = ensureCurrentMonthCycle(state.currentYearMonth);
+            curCycle.extraIncome = Number((Number(curCycle.extraIncome || 0) + amt).toFixed(2));
+            markUserActivityNow();
+            saveState();
+            s2mModal.classList.add('hidden');
+            triggerHaptic(14);
+            renderAll();
+            showSmartAlert('check', t('s2m_done_title'), t('s2m_done_msg', { amount: formatMoney(amt) }));
         });
     }
 
@@ -13409,6 +13498,16 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const targetCatId = mode === 'regular' ? selectedExpenseCategoryId : null;
+        const regDeductSource = (mode === 'regular' && !chosenGoalId && rawIrrSource === 'savings') ? 'savings' : 'month';
+
+        if (mode === 'regular' && regDeductSource === 'savings') {
+            const availFree = getSavingsGoalsSummary().freeSavings;
+            if (amount > availFree + 0.001) {
+                showSmartAlert("alert", t('err_overdraft_title'), t('err_savings_overdraft_msg', { avail: formatMoney(availFree) }));
+                return;
+            }
+            state.user.totalAccumulatedSavings = Math.max(0, Number((Number(state.user.totalAccumulatedSavings || 0) - amount).toFixed(2)));
+        }
 
         let finalTag = tag;
         if (chosenGoalId) {
@@ -13424,6 +13523,7 @@ document.addEventListener('DOMContentLoaded', () => {
             id: editId || ('tx_' + Date.now()),
             ym: preservedYm,
             categoryId: targetCatId,
+            deductSource: chosenGoalId ? 'savings' : regDeductSource,
             paidFromGoalId: chosenGoalId,
             type: mode,
             amount,

@@ -5919,7 +5919,14 @@ body[data-menu-tone="dark"]:not([data-theme="ink_light"]):not([data-theme="ink_d
 
 .modal-backdrop {
     position: fixed;
-    inset: 0;
+    top: -12px;
+    left: -12px;
+    right: -12px;
+    bottom: calc(-1 * env(safe-area-inset-bottom, 34px) - 44px);
+    padding-top: 12px;
+    padding-left: 12px;
+    padding-right: 12px;
+    padding-bottom: calc(env(safe-area-inset-bottom, 34px) + 44px);
     background: rgba(6, 16, 30, 0.52);
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
@@ -8323,7 +8330,7 @@ body[data-theme="ink_dark"] .tut-advisor-card {
     right: 16px;
     margin-inline: auto;
     bottom: calc(var(--safe-bottom, 0px) + 88px);
-    z-index: 165;
+    z-index: 115;
     width: auto;
     max-width: 420px;
     display: flex;
@@ -9636,6 +9643,39 @@ body[data-theme="ink_dark"] .annual-year-pill.active {
     background: #FFFFFF !important;
     color: #000000 !important;
     border-color: #FFFFFF !important;
+}
+
+/* Big readable Total Savings display on Hero back face + Send to Month CTA */
+.hero-back-big-amount {
+    font-size: clamp(1.85rem, 7.8vw, 2.4rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.08;
+    color: var(--hero-text, #FFFFFF);
+    margin-top: 3px;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
+}
+
+.hero-back-bottom-capsule {
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.hero-back-cta-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-left: auto;
+}
+
+.hero-back-send-month-btn {
+    background: rgba(255, 255, 255, 0.14);
+}
+
+html[data-os="ios"][data-standalone="true"] #ambient-bg-layer {
+    bottom: calc(-1 * env(safe-area-inset-bottom, 34px) - 44px);
+    height: auto;
 }
 
 /* =========================================================
