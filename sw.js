@@ -1,9 +1,9 @@
-const CACHE_NAME = 'estalvis-app-v21';
+const CACHE_NAME = 'estalvis-app-v22';
 const APP_SHELL_ASSETS = [
     './',
     './index.html',
-    './styles.css',
-    './app.js',
+    './styles.css?v=22',
+    './app.js?v=22',
     './manifest.json',
     './icons/icon-192.png',
     './icons/icon-512.png',

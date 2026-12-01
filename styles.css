@@ -8244,7 +8244,7 @@ body[data-theme="ink_dark"] .tut-advisor-card {
 .announcement-card {
     padding: 13px 14px;
     border-radius: 16px;
-    background: var(--card-bg, rgba(255, 255, 255, 0.72));
+    background: var(--bg-card, rgba(255, 255, 255, 0.72));
     border: 1px solid var(--border-subtle);
     display: flex;
     flex-direction: column;
@@ -9490,13 +9490,13 @@ body[data-theme="ink_dark"] .advisor-card-fb-btn.active {
     border-radius: 999px;
     font-size: 0.71rem;
     font-weight: 800;
-    background: rgba(255, 255, 255, 0.78);
+    background: var(--bg-elevated, rgba(255, 255, 255, 0.78));
     color: var(--text-primary);
     border: 1px solid var(--border-subtle);
 }
 
-.annual-yoy-chip.good { color: #059669; }
-.annual-yoy-chip.warn { color: #DC2626; }
+.annual-yoy-chip.good { color: #10B981; }
+.annual-yoy-chip.warn { color: #F87171; }
 
 .annual-kpi-grid {
     display: grid;
@@ -9507,7 +9507,7 @@ body[data-theme="ink_dark"] .advisor-card-fb-btn.active {
 .annual-kpi-card {
     padding: 11px 12px;
     border-radius: 15px;
-    background: var(--card-bg, rgba(255, 255, 255, 0.76));
+    background: var(--bg-card, rgba(255, 255, 255, 0.76));
     border: 1px solid var(--border-subtle);
     display: flex;
     flex-direction: column;
@@ -9517,7 +9517,7 @@ body[data-theme="ink_dark"] .advisor-card-fb-btn.active {
 .annual-kpi-label {
     font-size: 0.68rem;
     font-weight: 700;
-    color: var(--text-muted);
+    color: var(--text-secondary);
     text-transform: uppercase;
     letter-spacing: 0.03em;
 }
@@ -9537,7 +9537,7 @@ body[data-theme="ink_dark"] .advisor-card-fb-btn.active {
 .annual-section-card {
     padding: 13px 14px;
     border-radius: 16px;
-    background: var(--card-bg, rgba(255, 255, 255, 0.76));
+    background: var(--bg-card, rgba(255, 255, 255, 0.76));
     border: 1px solid var(--border-subtle);
     display: flex;
     flex-direction: column;

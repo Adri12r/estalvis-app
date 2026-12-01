@@ -11968,12 +11968,19 @@ function normalizeAnnouncementsPayload(data) {
             if (rawType.includes('actual') || rawType.includes('update')) type = 'actualitzacio';
             else if (rawType.includes('tema') || rawType.includes('theme')) type = 'tema';
             else if (rawType.includes('avis') || rawType.includes('alert') || rawType.includes('warn')) type = 'avis';
+            let dateStr = String(item.date || '').trim();
+            if (dateStr && /GMT|T\d{2}:\d{2}/.test(dateStr)) {
+                const parsedDt = new Date(dateStr);
+                if (!Number.isNaN(parsedDt.getTime())) {
+                    dateStr = `${String(parsedDt.getDate()).padStart(2, '0')}/${String(parsedDt.getMonth() + 1).padStart(2, '0')}/${parsedDt.getFullYear()}`;
+                }
+            }
             return {
-                id: String(item.id || `${item.date || 'msg'}-${idx}-${String(item.title || '').slice(0, 16)}`),
+                id: String(item.id || `${dateStr || 'msg'}-${idx}-${String(item.title || '').slice(0, 16)}`),
                 title: String(item.title || '').trim(),
                 message: String(item.message || '').trim(),
                 type,
-                date: String(item.date || '').trim()
+                date: dateStr
             };
         });
 }
