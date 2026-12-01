@@ -1138,15 +1138,25 @@ html,
 body {
     width: 100%;
     height: 100%;
-    height: 100dvh;
+    min-height: 100vh;
+    min-height: 100lvh;
     overflow: hidden;
     overscroll-behavior: none;
 }
 
+html[data-os="ios"],
+html[data-os="ios"] body {
+    height: 100%;
+    min-height: 100vh;
+    min-height: 100lvh;
+}
+
 body {
     font-family: var(--font-main);
-    background-color: var(--bg-top-solid, #0B1E32);
+    background-color: var(--bg-main, #F4F8FC);
     background-image: var(--bg-atmosphere);
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
     background-attachment: fixed;
     color: var(--text-primary);
     overscroll-behavior: none;
@@ -1209,7 +1219,8 @@ body.privacy-masked .privacy-sensitive {
 
 .app-shell {
     height: 100%;
-    height: 100dvh;
+    min-height: 100vh;
+    min-height: 100lvh;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -1221,7 +1232,8 @@ body.privacy-masked .privacy-sensitive {
     z-index: 2;
     width: 100%;
     height: 100%;
-    height: 100dvh;
+    min-height: 100vh;
+    min-height: 100lvh;
     overflow-y: auto;
     overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
@@ -1236,11 +1248,17 @@ body.privacy-masked .privacy-sensitive {
 
 .ambient-bg-layer {
     position: fixed;
-    inset: 0;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
     width: 100%;
-    height: 100%;
-    background-color: var(--bg-top-solid, #0B1E32);
+    min-height: 100vh;
+    min-height: 100lvh;
+    background-color: var(--bg-main, #F4F8FC);
     background-image: var(--bg-atmosphere);
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
     pointer-events: none;
     z-index: 0;
     overflow: hidden;
@@ -4456,7 +4474,13 @@ body[data-theme] .advisor-sem-card.sem-green {
 
 .drawer-overlay {
     position: fixed;
-    inset: 0;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: calc(-1 * env(safe-area-inset-bottom, 34px) - 60px);
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100lvh;
     background: rgba(6, 16, 30, 0.52);
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
@@ -4466,10 +4490,12 @@ body[data-theme] .advisor-sem-card.sem-green {
 .side-drawer {
     position: fixed;
     top: 0;
+    bottom: 0;
     left: 0;
     width: min(85vw, 340px);
-    height: 100%;
-    height: 100dvh;
+    height: auto;
+    min-height: 100vh;
+    min-height: 100lvh;
     padding-top: var(--safe-top);
     padding-bottom: var(--safe-bottom);
     background: var(--drawer-bg);
@@ -5919,14 +5945,17 @@ body[data-menu-tone="dark"]:not([data-theme="ink_light"]):not([data-theme="ink_d
 
 .modal-backdrop {
     position: fixed;
-    top: -12px;
-    left: -12px;
-    right: -12px;
-    bottom: calc(-1 * env(safe-area-inset-bottom, 34px) - 44px);
-    padding-top: 12px;
-    padding-left: 12px;
-    padding-right: 12px;
-    padding-bottom: calc(env(safe-area-inset-bottom, 34px) + 44px);
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: calc(-1 * env(safe-area-inset-bottom, 34px) - 60px);
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100lvh;
+    padding-top: 0;
+    padding-left: 0;
+    padding-right: 0;
+    padding-bottom: calc(env(safe-area-inset-bottom, 34px) + 60px);
     background: rgba(6, 16, 30, 0.52);
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
@@ -5945,7 +5974,7 @@ body[data-menu-tone="dark"]:not([data-theme="ink_light"]):not([data-theme="ink_d
     backdrop-filter: blur(28px) saturate(185%);
     border-top: 1px solid var(--border-modal);
     border-radius: 32px 32px 0 0;
-    padding: 14px 20px 22px;
+    padding: 14px 20px calc(22px + var(--safe-bottom));
     overflow-y: auto;
     box-shadow: 0 -18px 48px rgba(0, 0, 0, 0.28), inset 0 1.5px 1px var(--specular-top);
 }
@@ -6136,9 +6165,17 @@ body[data-menu-tone="dark"]:not([data-theme="ink_light"]):not([data-theme="ink_d
 }
 
 /* Wrapped Celebration Modal (Crystal Liquid-Glass Sheet) */
-.wrapped-backdrop {
+.wrapped-backdrop,
+.wrapped-overlay,
+#modal-monthly-wrapped {
     position: fixed;
-    inset: 0;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: calc(-1 * env(safe-area-inset-bottom, 34px) - 60px);
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100lvh;
     background: rgba(6, 16, 30, 0.72);
     -webkit-backdrop-filter: blur(22px) saturate(165%);
     backdrop-filter: blur(22px) saturate(165%);
@@ -6147,7 +6184,7 @@ body[data-menu-tone="dark"]:not([data-theme="ink_light"]):not([data-theme="ink_d
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 20px;
+    padding: calc(20px + var(--safe-top)) 20px calc(20px + env(safe-area-inset-bottom, 34px) + 60px);
     text-align: center;
     overflow-y: auto;
 }
@@ -9673,9 +9710,32 @@ body[data-theme="ink_dark"] .annual-year-pill.active {
     background: rgba(255, 255, 255, 0.14);
 }
 
+html[data-os="ios"] #ambient-bg-layer,
+html[data-os="ios"] .ambient-bg-layer,
 html[data-os="ios"][data-standalone="true"] #ambient-bg-layer {
-    bottom: calc(-1 * env(safe-area-inset-bottom, 34px) - 44px);
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: calc(-1 * env(safe-area-inset-bottom, 34px) - 60px);
+    width: 100vw;
     height: auto;
+    min-height: calc(100lvh + 60px);
+}
+
+html[data-os="ios"] .modal-backdrop,
+html[data-os="ios"] .wrapped-backdrop,
+html[data-os="ios"] .wrapped-overlay,
+html[data-os="ios"] #modal-monthly-wrapped,
+html[data-os="ios"] .drawer-overlay {
+    width: 100vw;
+    bottom: calc(-1 * env(safe-area-inset-bottom, 34px) - 60px);
+    min-height: calc(100lvh + 60px);
+}
+
+html[data-os="ios"] .side-drawer {
+    bottom: calc(-1 * env(safe-area-inset-bottom, 34px) - 60px);
+    min-height: calc(100lvh + 60px);
+    padding-bottom: calc(var(--safe-bottom) + env(safe-area-inset-bottom, 34px) + 60px);
 }
 
 /* =========================================================
