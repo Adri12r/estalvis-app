@@ -1,14 +1,14 @@
-const CACHE_NAME = 'estalvis-app-v27';
+const CACHE_NAME = 'estalvis-app-v29';
 const APP_SHELL_ASSETS = [
     './',
     './index.html',
-    './styles.css?v=27',
-    './app.js?v=27',
-    './manifest.json?v=27',
-    './icons/icon-192.png?v=27',
-    './icons/icon-512.png?v=27',
-    './icons/icon-maskable-192.png?v=27',
-    './icons/icon-maskable-512.png?v=27'
+    './styles.css?v=29',
+    './app.js?v=28',
+    './manifest.json?v=28',
+    './icons/icon-192.png?v=28',
+    './icons/icon-512.png?v=28',
+    './icons/icon-maskable-192.png?v=28',
+    './icons/icon-maskable-512.png?v=28'
 ];
 
 self.addEventListener('install', event => {
@@ -72,7 +72,7 @@ self.addEventListener('fetch', event => {
                         return caches.match('./index.html').then(idx => idx || networkRes);
                     }
                     if (url.pathname.endsWith('/favicon.ico')) {
-                        return caches.match('./icons/icon-192.png?v=27').then(ico => ico || new Response('', { status: 204 }));
+                        return caches.match('./icons/icon-192.png?v=28').then(ico => ico || new Response('', { status: 204 }));
                     }
                     return networkRes;
                 }

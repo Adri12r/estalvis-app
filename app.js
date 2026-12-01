@@ -34,6 +34,29 @@ function applyPlatformAttributes() {
 }
 applyPlatformAttributes();
 
+function getFormattedDeviceViewport() {
+    const os = detectPlatformOS();
+    const osLabel = os === 'ios' ? 'iOS' : (os === 'android' ? 'Android' : 'Desktop');
+    const isStandalone = Boolean(
+        (typeof window !== 'undefined' && window.navigator && window.navigator.standalone) ||
+        (typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches)
+    );
+    const modeLabel = os === 'desktop'
+        ? (isStandalone ? ' PWA' : '')
+        : (isStandalone ? ' PWA' : ' Web');
+    const w = typeof window !== 'undefined' ? window.innerWidth : 0;
+    const h = typeof window !== 'undefined' ? window.innerHeight : 0;
+    return `${osLabel}${modeLabel} · ${w}x${h}`;
+}
+
+function isBrowserNotifGranted() {
+    try {
+        return typeof Notification !== 'undefined' && Notification.permission === 'granted';
+    } catch (_) {
+        return false;
+    }
+}
+
 /* --- 1. ICONOGRAFIA VECTORIAL UNIFICADA (LUCIDE SVG) --- */
 const SVG_ICONS = {
     eyeOpen: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`,
@@ -466,6 +489,10 @@ const I18N = {
         sw_update_desc: "Desa una còpia per seguretat abans d'aplicar les millores.",
         sw_update_btn: "Actualitzar",
         sw_update_backup_btn: "Còpia",
+        notif_consent_title: "Activar notificacions?",
+        notif_consent_desc: "T'avisarem dels resums mensuals, límits de categoria i recordatoris d'activitat. Pots canviar-ho sempre que vulguis a Configuració.",
+        notif_consent_allow: "Permetre notificacions",
+        notif_consent_deny: "No permetre",
         cat_uncategorized_name: "Sense categoria",
         cat_uncategorized_pill: "Sense categoria (puntual)",
         cfg_backup_reminder_toggle: "Avís automàtic de còpia de seguretat (cada 30 dies)",
@@ -1380,6 +1407,10 @@ const I18N = {
         sw_update_desc: "Guarda una copia de seguridad antes de aplicar las mejoras.",
         sw_update_btn: "Actualizar",
         sw_update_backup_btn: "Copia",
+        notif_consent_title: "¿Activar notificaciones?",
+        notif_consent_desc: "Te avisaremos de los resúmenes mensuales, límites de categoría y recordatorios de actividad. Puedes cambiarlo siempre que quieras en Configuración.",
+        notif_consent_allow: "Permitir notificaciones",
+        notif_consent_deny: "No permitir",
         cat_uncategorized_name: "Sin categoría",
         cat_uncategorized_pill: "Sin categoría (puntual)",
         cfg_backup_reminder_toggle: "Aviso automático de copia de seguridad (cada 30 días)",
@@ -2294,6 +2325,10 @@ const I18N = {
         sw_update_desc: "Save a backup copy just in case before applying the update.",
         sw_update_btn: "Update",
         sw_update_backup_btn: "Backup",
+        notif_consent_title: "Enable notifications?",
+        notif_consent_desc: "We'll notify you about monthly summaries, category budget limits, and activity reminders. You can change this anytime in Settings.",
+        notif_consent_allow: "Allow notifications",
+        notif_consent_deny: "Don't allow",
         cat_uncategorized_name: "Uncategorized",
         cat_uncategorized_pill: "Uncategorized (one-off)",
         cfg_backup_reminder_toggle: "Automatic backup reminder (every 30 days)",
@@ -3111,6 +3146,8 @@ function createDefaultState(lang = 'ca') {
             advisorSeenSignature: "",
             specialsSeenSignature: "",
             ratedAdvisorItems: {},
+            notifDecisionMade: isBrowserNotifGranted(),
+            notifDecisionChoice: isBrowserNotifGranted() ? 'allow' : null,
             lastBackupDate: formatLocalIsoDate(now)
         },
         notifications: {
@@ -3254,6 +3291,10 @@ function migrateAndMergeBackup(rawObj, { isStorageLoad = false } = {}) {
             ratedAdvisorItems: (u.ratedAdvisorItems && typeof u.ratedAdvisorItems === 'object' && !Array.isArray(u.ratedAdvisorItems))
                 ? Object.fromEntries(Object.entries(u.ratedAdvisorItems).filter(([, v]) => v === 'useful' || v === 'not_accurate'))
                 : {},
+            notifDecisionMade: u.notifDecisionMade === true ? true : isBrowserNotifGranted(),
+            notifDecisionChoice: (u.notifDecisionChoice === 'allow' || u.notifDecisionChoice === 'deny')
+                ? u.notifDecisionChoice
+                : (isBrowserNotifGranted() ? 'allow' : null),
             lastBackupDate: parseLocalIsoDate(String(u.lastBackupDate || '')) ? String(u.lastBackupDate).trim() : def.user.lastBackupDate
         },
         notifications: {
@@ -4846,6 +4887,12 @@ function ensureV56StateStructure() {
     if (state.user.hasSeenTutorial === undefined) state.user.hasSeenTutorial = true;
     if (!state.user.ratedAdvisorItems || typeof state.user.ratedAdvisorItems !== 'object' || Array.isArray(state.user.ratedAdvisorItems)) {
         state.user.ratedAdvisorItems = {};
+    }
+    if (state.user.notifDecisionMade !== true) {
+        state.user.notifDecisionMade = isBrowserNotifGranted();
+    }
+    if (state.user.notifDecisionChoice !== 'allow' && state.user.notifDecisionChoice !== 'deny') {
+        state.user.notifDecisionChoice = state.user.notifDecisionMade ? 'allow' : null;
     }
 }
 
@@ -9507,7 +9554,7 @@ function openSettingsModal(section) {
                     payload.menuTone = resolveMenuTone();
                     payload.language = state.user.language || 'ca';
                     payload.version = `v${CURRENT_SCHEMA_VERSION}`;
-                    payload.viewport = `${window.innerWidth}x${window.innerHeight}`;
+                    payload.viewport = getFormattedDeviceViewport();
                 }
 
                 const formattedPlainReport = [
@@ -11298,7 +11345,7 @@ function renderAdvisorTab() {
                 menuTone: resolveMenuTone(),
                 language: state.user.language || 'ca',
                 version: `v${CURRENT_SCHEMA_VERSION}`,
-                viewport: `${window.innerWidth}x${window.innerHeight}`
+                viewport: getFormattedDeviceViewport()
             };
             fetch('https://script.google.com/macros/s/AKfycbyvbISpnuoRNPZ9RPEHy6iRm4jOF3_O3IMPV6J3nD7BapgMEZXrupMDL3mPQ6Wnrzpzjw/exec', {
                 method: 'POST',
@@ -11858,6 +11905,11 @@ function closeTutorialModal(showReminder = true) {
     if (showReminder) {
         showTutorialReminderToast();
     }
+    setTimeout(() => {
+        if (state && state.user && state.user.onboardingCompleted) {
+            maybeAutoPopupUnreadAnnouncements();
+        }
+    }, 450);
 }
 
 let tutorialBindingsInitialized = false;
@@ -11946,6 +11998,97 @@ const ANNOUNCEMENTS_CACHE_KEY = 'finances_announcements_cache_v1';
 const ANNOUNCEMENTS_READ_KEY = 'finances_announcements_read_v1';
 let cachedAnnouncementsList = [];
 let swWaitingWorker = null;
+let lastAnnouncementsFetchMs = 0;
+let notifConsentAfterCallback = null;
+
+function maybeAutoPopupUnreadAnnouncements() {
+    if (!state || !state.user || !state.user.onboardingCompleted) return false;
+    loadCachedAnnouncements();
+    if (getUnreadAnnouncements(cachedAnnouncementsList).length === 0) return false;
+    const anyModalOpen = !!document.querySelector('.modal-backdrop:not(.hidden)');
+    const wrappedOpen = !document.getElementById('wrapped-modal')?.classList.contains('hidden');
+    const onboardingVisible = !document.getElementById('onboarding-view')?.classList.contains('hidden');
+    if (anyModalOpen || wrappedOpen || onboardingVisible) return false;
+    openAnnouncementsModal(false);
+    return true;
+}
+
+function maybeShowNotifConsentModal(onAfterDecision = null) {
+    if (!state || !state.user || !state.user.onboardingCompleted) return false;
+    if (isBrowserNotifGranted()) {
+        if (state.user.notifDecisionMade !== true) {
+            state.user.notifDecisionMade = true;
+            state.user.notifDecisionChoice = 'allow';
+            saveState();
+        }
+        return false;
+    }
+    if (state.user.notifDecisionMade === true) return false;
+    const modal = document.getElementById('modal-notif-consent');
+    if (!modal) return false;
+    notifConsentAfterCallback = typeof onAfterDecision === 'function' ? onAfterDecision : null;
+    modal.classList.remove('hidden');
+    return true;
+}
+
+let notifConsentBindingsInitialized = false;
+function initNotifConsentBindings() {
+    if (notifConsentBindingsInitialized) return;
+    notifConsentBindingsInitialized = true;
+    const modal = document.getElementById('modal-notif-consent');
+    const btnAllow = document.getElementById('btn-notif-consent-allow');
+    const btnDeny = document.getElementById('btn-notif-consent-deny');
+
+    const finalizeConsent = (choice) => {
+        if (state && state.user) {
+            state.user.notifDecisionMade = true;
+            state.user.notifDecisionChoice = choice;
+            if (choice === 'allow') {
+                state.notifications.monthlySummary = true;
+                state.notifications.inactivityReminder = true;
+                state.notifications.budgetAlerts = true;
+            } else {
+                state.notifications.monthlySummary = false;
+                state.notifications.inactivityReminder = false;
+                state.notifications.budgetAlerts = false;
+            }
+            saveState();
+        }
+        if (modal) modal.classList.add('hidden');
+        try { updateNotificationStatusUI(); } catch (_) { }
+        const cb = notifConsentAfterCallback;
+        notifConsentAfterCallback = null;
+        if (typeof cb === 'function') {
+            cb(choice);
+        } else {
+            setTimeout(() => {
+                if (!maybeAutoPopupUnreadAnnouncements()) {
+                    fetchAnnouncements({ autoPopup: true, showStatusInModal: false });
+                }
+            }, 350);
+        }
+    };
+
+    if (btnAllow) {
+        btnAllow.addEventListener('click', async () => {
+            btnAllow.disabled = true;
+            triggerHaptic(12);
+            try {
+                if (typeof Notification !== 'undefined' && typeof Notification.requestPermission === 'function') {
+                    await Notification.requestPermission();
+                }
+            } catch (_) { }
+            btnAllow.disabled = false;
+            finalizeConsent('allow');
+        });
+    }
+    if (btnDeny) {
+        btnDeny.addEventListener('click', () => {
+            triggerHaptic(8);
+            finalizeConsent('deny');
+        });
+    }
+}
 
 function loadCachedAnnouncements() {
     try {
@@ -12015,8 +12158,18 @@ function normalizeAnnouncementsPayload(data) {
                     dateStr = `${String(parsedDt.getDate()).padStart(2, '0')}/${String(parsedDt.getMonth() + 1).padStart(2, '0')}/${parsedDt.getFullYear()}`;
                 }
             }
+            const rawId = item.id !== undefined && item.id !== null ? String(item.id).trim() : '';
+            const normTitle = String(item.title || item.message || '')
+                .trim()
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/[^a-z0-9]+/g, '_')
+                .replace(/^_+|_+$/g, '')
+                .slice(0, 48);
+            const stableId = rawId || `auto_${dateStr || 'nodate'}_${normTitle || idx}`;
             return {
-                id: String(item.id || `${dateStr || 'msg'}-${idx}-${String(item.title || '').slice(0, 16)}`),
+                id: stableId,
                 title: String(item.title || '').trim(),
                 message: String(item.message || '').trim(),
                 type,
@@ -12101,6 +12254,7 @@ async function fetchAnnouncements({ autoPopup = false, showStatusInModal = false
     }
 
     try {
+        lastAnnouncementsFetchMs = Date.now();
         const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
         const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
         const res = await fetch(ANNOUNCEMENTS_ENDPOINT, {
@@ -12124,11 +12278,7 @@ async function fetchAnnouncements({ autoPopup = false, showStatusInModal = false
         }
 
         if (autoPopup && getUnreadAnnouncements(cachedAnnouncementsList).length > 0) {
-            const anyModalOpen = !!document.querySelector('.modal-backdrop:not(.hidden)');
-            const onboardingVisible = !document.getElementById('onboarding-view')?.classList.contains('hidden');
-            if (!anyModalOpen && !onboardingVisible) {
-                openAnnouncementsModal(false);
-            }
+            maybeAutoPopupUnreadAnnouncements();
         }
         return cachedAnnouncementsList;
     } catch (_) {
@@ -13191,8 +13341,21 @@ document.addEventListener('DOMContentLoaded', () => {
             triggerHaptic(20);
             initOnboarding();
             setTimeout(() => {
-                if (state.user.onboardingCompleted && state.user.hasSeenTutorial === false) {
-                    maybeShowContextualTutorial('home');
+                const afterConsent = () => {
+                    setTimeout(() => {
+                        const showedTut = (state.user.onboardingCompleted && state.user.hasSeenTutorial === false)
+                            ? maybeShowContextualTutorial('home')
+                            : false;
+                        if (!showedTut) {
+                            fetchAnnouncements({ autoPopup: true, showStatusInModal: false });
+                        } else {
+                            fetchAnnouncements({ autoPopup: false, showStatusInModal: false });
+                        }
+                    }, 260);
+                };
+                const showedConsent = maybeShowNotifConsentModal(afterConsent);
+                if (!showedConsent) {
+                    afterConsent();
                 }
             }, 350);
         }
@@ -13683,13 +13846,29 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     initTutorialModalBindings();
+    initNotifConsentBindings();
     initAnnouncementsBindings();
     initAnnualWrappedBindings();
-    if (state.onboardingCompleted) {
+    if (state.user.onboardingCompleted) {
+        maybeShowNotifConsentModal(() => {
+            setTimeout(() => {
+                if (!maybeAutoPopupUnreadAnnouncements()) {
+                    fetchAnnouncements({ autoPopup: true, showStatusInModal: false });
+                }
+            }, 350);
+        });
         setTimeout(() => {
             fetchAnnouncements({ autoPopup: true, showStatusInModal: false });
-        }, 2000);
+        }, 1200);
     }
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && state && state.user && state.user.onboardingCompleted) {
+            if (Date.now() - lastAnnouncementsFetchMs >= 60000) {
+                fetchAnnouncements({ autoPopup: true, showStatusInModal: false });
+            }
+        }
+    });
 
     document.querySelectorAll('.close-modal').forEach(btn => {
         btn.addEventListener('click', () => {

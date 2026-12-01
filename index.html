@@ -11,16 +11,16 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="theme-color" content="#0B1E32" id="meta-theme-color" />
     <title>Finances &amp; Estalvis</title>
-    <link rel="manifest" href="manifest.json?v=27" />
-    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=27" />
-    <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png?v=27" />
-    <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-maskable-192.png?v=27" />
-    <link rel="apple-touch-icon" sizes="512x512" href="icons/icon-maskable-512.png?v=27" />
+    <link rel="manifest" href="manifest.json?v=28" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=28" />
+    <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png?v=28" />
+    <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-maskable-192.png?v=28" />
+    <link rel="apple-touch-icon" sizes="512x512" href="icons/icon-maskable-512.png?v=28" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
         rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css?v=27" />
+    <link rel="stylesheet" href="styles.css?v=29" />
 </head>
 
 <body data-theme="winter" data-btn-shape="pill" data-menu-tone="dark">
@@ -1822,7 +1822,29 @@
         </div>
     </div>
 
-    <script src="app.js?v=27"></script>
+    <!-- MODAL M: CONSENTIMENT OBLIGATORI DE NOTIFICACIONS -->
+    <div id="modal-notif-consent" class="modal-backdrop chart-blur-backdrop hidden" role="dialog" aria-modal="true"
+        aria-labelledby="notif-consent-title">
+        <div class="floating-chart-dialog notif-consent-dialog">
+            <div class="notif-consent-icon" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                </svg>
+            </div>
+            <h3 id="notif-consent-title" class="tutorial-title" data-i18n="notif_consent_title">Activar notificacions?</h3>
+            <p id="notif-consent-desc" class="tutorial-desc" data-i18n="notif_consent_desc">T'avisarem dels resums mensuals, límits de categoria i recordatoris d'activitat. Pots canviar-ho sempre que vulguis a Configuració.</p>
+            <div class="notif-consent-actions">
+                <button type="button" id="btn-notif-consent-allow" class="btn-primary-accent btn-liquid-cta"
+                    data-i18n="notif_consent_allow">Permetre notificacions</button>
+                <button type="button" id="btn-notif-consent-deny" class="btn-secondary-soft"
+                    data-i18n="notif_consent_deny">No permetre</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js?v=28"></script>
 </body>
 
 </html>

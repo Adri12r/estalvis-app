@@ -5598,6 +5598,7 @@ body[data-theme] .advisor-sem-card.sem-green {
 .two-col-grid > * {
     min-width: 0;
     max-width: 100%;
+    overflow: hidden;
 }
 
 .two-col-grid .soft-input,
@@ -5607,6 +5608,38 @@ body[data-theme] .advisor-sem-card.sem-green {
     min-width: 0;
     max-width: 100%;
     box-sizing: border-box;
+}
+
+/* iOS Safari native date/time inputs inside 2-column grids (prevents intrinsic min-width overlap) */
+input[type="date"].soft-input,
+input[type="time"].soft-input,
+.two-col-grid input[type="date"],
+.two-col-grid input[type="time"] {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    height: 44px;
+    line-height: 1.25;
+    box-sizing: border-box;
+    -webkit-appearance: none;
+    appearance: none;
+    padding: 10px 10px;
+    font-size: 0.9rem;
+    overflow: hidden;
+    text-align: left;
+}
+
+input[type="date"].soft-input::-webkit-date-and-time-value,
+input[type="time"].soft-input::-webkit-date-and-time-value {
+    text-align: left;
+    min-width: 0;
+    margin: 0;
+}
+
+body[data-menu-tone="dark"]:not([data-theme="ink_light"]):not([data-theme="ink_dark"]) .modal-backdrop input[type="date"],
+body[data-menu-tone="dark"]:not([data-theme="ink_light"]):not([data-theme="ink_dark"]) .modal-backdrop input[type="time"] {
+    color-scheme: dark;
 }
 
 .two-col-grid label {
@@ -5963,19 +5996,26 @@ body[data-menu-tone="dark"]:not([data-theme="ink_light"]):not([data-theme="ink_d
     display: flex;
     align-items: flex-end;
     justify-content: center;
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: none;
 }
 
 .bottom-sheet {
     width: 100%;
-    max-width: 480px;
-    max-height: 90vh;
+    max-width: min(480px, 100vw);
+    max-height: calc(90dvh - var(--safe-top, 0px) * 0.25);
     background: var(--bg-modal);
     -webkit-backdrop-filter: blur(28px) saturate(185%);
     backdrop-filter: blur(28px) saturate(185%);
     border-top: 1px solid var(--border-modal);
     border-radius: 32px 32px 0 0;
     padding: 14px 20px calc(22px + var(--safe-bottom));
+    overflow-x: hidden;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
     box-shadow: 0 -18px 48px rgba(0, 0, 0, 0.28), inset 0 1.5px 1px var(--specular-top);
 }
 
@@ -9736,6 +9776,164 @@ html[data-os="ios"] .side-drawer {
     bottom: calc(-1 * env(safe-area-inset-bottom, 34px) - 60px);
     min-height: calc(100lvh + 60px);
     padding-bottom: calc(var(--safe-bottom) + env(safe-area-inset-bottom, 34px) + 60px);
+}
+
+/* =========================================================
+   18D. MANDATORY NOTIFICATION CONSENT MODAL (PASS 15)
+   ========================================================= */
+
+#modal-notif-consent {
+    z-index: 160;
+    align-items: center;
+    justify-content: center;
+    padding-left: 16px;
+    padding-right: 16px;
+}
+
+.notif-consent-dialog {
+    width: 100%;
+    max-width: 390px;
+    border-radius: 28px;
+    padding: 24px 20px 20px;
+    margin: auto;
+    background: var(--bg-modal);
+    -webkit-backdrop-filter: blur(28px) saturate(185%);
+    backdrop-filter: blur(28px) saturate(185%);
+    border: 1px solid var(--border-modal);
+    box-shadow:
+        0 24px 56px rgba(0, 0, 0, 0.34),
+        inset 0 1.5px 1px var(--specular-top);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 12px;
+    animation: cardFadeUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.notif-consent-dialog h3 {
+    font-size: 1.12rem;
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    color: var(--text-primary);
+    margin: 0;
+}
+
+.notif-consent-dialog p {
+    font-size: 0.85rem;
+    line-height: 1.48;
+    color: var(--text-secondary);
+    margin: 0;
+}
+
+.notif-consent-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--accent-soft, rgba(14, 165, 233, 0.16));
+    color: var(--accent);
+    border: 1px solid var(--border-strong, rgba(14, 165, 233, 0.32));
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.65);
+    flex-shrink: 0;
+}
+
+.notif-consent-icon svg {
+    width: 26px;
+    height: 26px;
+    display: block;
+    stroke: currentColor;
+}
+
+.notif-consent-actions {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin-top: 6px;
+}
+
+.notif-consent-actions button {
+    width: 100%;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+}
+
+body[data-menu-tone="dark"]:not([data-theme="ink_light"]):not([data-theme="ink_dark"]) .notif-consent-dialog {
+    background: var(--sheet-dark-bg, rgba(10, 26, 44, 0.95));
+    border-color: rgba(255, 255, 255, 0.22);
+    color: #F8FAFC;
+}
+
+body[data-menu-tone="dark"]:not([data-theme="ink_light"]):not([data-theme="ink_dark"]) .notif-consent-dialog h3 {
+    color: #FFFFFF;
+}
+
+body[data-menu-tone="dark"]:not([data-theme="ink_light"]):not([data-theme="ink_dark"]) .notif-consent-dialog p {
+    color: rgba(226, 238, 250, 0.84);
+}
+
+body[data-menu-tone="dark"]:not([data-theme="ink_light"]):not([data-theme="ink_dark"]) .notif-consent-icon {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.24);
+    color: var(--dark-menu-accent, #7DD3FC);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35);
+}
+
+body[data-theme="ink_light"] .notif-consent-dialog,
+body[data-theme="ink_light"] .notif-consent-icon,
+body[data-theme="ink_light"] #btn-notif-consent-deny {
+    background: #FFFFFF !important;
+    background-image: none !important;
+    color: #000000 !important;
+    border: 1.5px solid #000000 !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+body[data-theme="ink_light"] .notif-consent-dialog h3,
+body[data-theme="ink_light"] .notif-consent-dialog p {
+    color: #000000 !important;
+}
+
+body[data-theme="ink_light"] #btn-notif-consent-allow {
+    background: #000000 !important;
+    background-image: none !important;
+    color: #FFFFFF !important;
+    border: 1.5px solid #000000 !important;
+    box-shadow: none !important;
+}
+
+body[data-theme="ink_dark"] .notif-consent-dialog,
+body[data-theme="ink_dark"] .notif-consent-icon,
+body[data-theme="ink_dark"] #btn-notif-consent-deny {
+    background: #000000 !important;
+    background-image: none !important;
+    color: #FFFFFF !important;
+    border: 1.5px solid #FFFFFF !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+body[data-theme="ink_dark"] .notif-consent-dialog h3,
+body[data-theme="ink_dark"] .notif-consent-dialog p {
+    color: #FFFFFF !important;
+}
+
+body[data-theme="ink_dark"] #btn-notif-consent-allow {
+    background: #FFFFFF !important;
+    background-image: none !important;
+    color: #000000 !important;
+    border: 1.5px solid #FFFFFF !important;
+    box-shadow: none !important;
 }
 
 /* =========================================================
