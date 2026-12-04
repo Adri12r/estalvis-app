@@ -493,6 +493,9 @@ const I18N = {
         notif_consent_desc: "T'avisarem dels resums mensuals, límits de categoria i recordatoris d'activitat. Pots canviar-ho sempre que vulguis a Configuració.",
         notif_consent_allow: "Permetre notificacions",
         notif_consent_deny: "No permetre",
+        onb_notif_choice_title: "Permís de notificacions",
+        onb_notif_choice_desc: "Tria si vols rebre avisos intel·ligents al dispositiu. Ho podràs canviar sempre a Configuració.",
+        onb_notif_choice_error: "Tria si vols permetre o no les notificacions per continuar.",
         cat_uncategorized_name: "Sense categoria",
         cat_uncategorized_pill: "Sense categoria (puntual)",
         cfg_backup_reminder_toggle: "Avís automàtic de còpia de seguretat (cada 30 dies)",
@@ -1411,6 +1414,9 @@ const I18N = {
         notif_consent_desc: "Te avisaremos de los resúmenes mensuales, límites de categoría y recordatorios de actividad. Puedes cambiarlo siempre que quieras en Configuración.",
         notif_consent_allow: "Permitir notificaciones",
         notif_consent_deny: "No permitir",
+        onb_notif_choice_title: "Permiso de notificaciones",
+        onb_notif_choice_desc: "Elige si quieres recibir avisos inteligentes en tu dispositivo. Podrás cambiarlo siempre en Configuración.",
+        onb_notif_choice_error: "Elige si quieres permitir o no las notificaciones para continuar.",
         cat_uncategorized_name: "Sin categoría",
         cat_uncategorized_pill: "Sin categoría (puntual)",
         cfg_backup_reminder_toggle: "Aviso automático de copia de seguridad (cada 30 días)",
@@ -2329,6 +2335,9 @@ const I18N = {
         notif_consent_desc: "We'll notify you about monthly summaries, category budget limits, and activity reminders. You can change this anytime in Settings.",
         notif_consent_allow: "Allow notifications",
         notif_consent_deny: "Don't allow",
+        onb_notif_choice_title: "Notification permission",
+        onb_notif_choice_desc: "Choose whether to receive smart reminders on your device. You can change this anytime in Settings.",
+        onb_notif_choice_error: "Please choose whether to allow or deny notifications to continue.",
         cat_uncategorized_name: "Uncategorized",
         cat_uncategorized_pill: "Uncategorized (one-off)",
         cfg_backup_reminder_toggle: "Automatic backup reminder (every 30 days)",
@@ -3164,7 +3173,6 @@ function createDefaultState(lang = 'ca') {
             { id: "cat_food", name: getDefaultCategoryName("cat_food", safeLang), emoji: "🍔", color: "#10B981", order: 1, defaultBudget: 250, isPeriodicGroup: false },
             { id: "cat_trans", name: getDefaultCategoryName("cat_trans", safeLang), emoji: "🚌", color: "#3B82F6", order: 2, defaultBudget: 100, isPeriodicGroup: false },
             { id: "cat_leis", name: getDefaultCategoryName("cat_leis", safeLang), emoji: "🎉", color: "#8B5CF6", order: 3, defaultBudget: 150, isPeriodicGroup: false },
-            { id: "cat_cloth", name: getDefaultCategoryName("cat_cloth", safeLang), emoji: "👕", color: "#EC4899", order: 4, defaultBudget: 80, isPeriodicGroup: false },
             { id: "cat_per", name: getDefaultCategoryName("cat_per", safeLang), emoji: "📅", color: "#F59E0B", order: 999, defaultBudget: 0, isPeriodicGroup: true }
         ],
         periodicCosts: [],
@@ -9995,8 +10003,33 @@ function renderOnboardingStep() {
         if (mEl) mEl.checked = state.notifications.monthlySummary !== false;
         if (iEl) iEl.checked = state.notifications.inactivityReminder !== false;
         if (bEl) bEl.checked = state.notifications.budgetAlerts !== false;
+        syncOnbNotifChoiceUI();
         updateInstallBannerUI();
     }
+}
+
+let onbNotifChoice = isBrowserNotifGranted() ? 'allow' : null;
+
+function syncOnbNotifChoiceUI() {
+    const allowBtn = document.getElementById('btn-onb-notif-allow');
+    const denyBtn = document.getElementById('btn-onb-notif-deny');
+    const errEl = document.getElementById('onb-step5-error');
+    if (allowBtn) allowBtn.classList.toggle('active', onbNotifChoice === 'allow');
+    if (denyBtn) denyBtn.classList.toggle('active', onbNotifChoice === 'deny');
+    if (errEl && (onbNotifChoice === 'allow' || onbNotifChoice === 'deny')) {
+        errEl.classList.add('hidden');
+    }
+}
+
+function syncOnboardingCycleWithUser(ym = state.currentYearMonth) {
+    const curCycle = ensureCurrentMonthCycle(ym);
+    curCycle.baseIncome = toNonNegNumber(state.user.baseMonthlyIncome, 0);
+    const newAllocs = {};
+    state.categories.forEach(c => {
+        newAllocs[c.id] = toNonNegNumber(c.defaultBudget, 0);
+    });
+    curCycle.categoryAllocations = newAllocs;
+    return curCycle;
 }
 
 function renderOnboardingCategoriesEditor() {
@@ -10083,7 +10116,15 @@ function renderOnboardingCategoriesEditor() {
     container.querySelectorAll('.onb-del-cat').forEach(btn => {
         btn.addEventListener('click', () => {
             const cId = btn.getAttribute('data-cat-id');
-            promptSafeDeleteCategory(cId, () => renderOnboardingCategoriesEditor());
+            const targetCat = state.categories.find(c => c.id === cId);
+            if (!targetCat || targetCat.isPeriodicGroup) return;
+            state.categories = state.categories.filter(c => c.id !== cId);
+            Object.values(state.monthlyCycles || {}).forEach(cy => {
+                if (cy && cy.categoryAllocations) delete cy.categoryAllocations[cId];
+            });
+            saveState();
+            triggerHaptic(8);
+            renderOnboardingCategoriesEditor();
         });
     });
 
@@ -13163,10 +13204,6 @@ document.addEventListener('DOMContentLoaded', () => {
             fileInp.click();
         });
     }
-    const btnOnbExport = document.getElementById('btn-onb-export-backup');
-    if (btnOnbExport) {
-        btnOnbExport.addEventListener('click', exportBackupJSON);
-    }
 
     const importInput = document.getElementById('import-backup-input');
     if (importInput) {
@@ -13320,46 +13357,90 @@ document.addEventListener('DOMContentLoaded', () => {
             cycInp.value = String(state.user.cycleStartDay);
             savInp.value = String(state.user.totalAccumulatedSavings);
             giftInp.value = String(state.user.giftWalletBalance);
+            syncOnboardingCycleWithUser(state.currentYearMonth);
         }
 
         if (currentOnboardingStep < 5) {
             currentOnboardingStep++;
             renderOnboardingStep();
         } else {
-            state.notifications.monthlySummary = document.getElementById('onb-notif-monthly').checked;
-            state.notifications.inactivityReminder = document.getElementById('onb-notif-inactivity').checked;
-            const bAlert = document.getElementById('onb-notif-budget-alerts');
-            if (bAlert) state.notifications.budgetAlerts = bAlert.checked;
+            const step5Err = document.getElementById('onb-step5-error');
+            if (onbNotifChoice !== 'allow' && onbNotifChoice !== 'deny') {
+                if (step5Err) step5Err.classList.remove('hidden');
+                triggerHaptic(25);
+                return;
+            }
+            if (step5Err) step5Err.classList.add('hidden');
+
+            if (onbNotifChoice === 'allow') {
+                state.notifications.monthlySummary = document.getElementById('onb-notif-monthly').checked;
+                state.notifications.inactivityReminder = document.getElementById('onb-notif-inactivity').checked;
+                const bAlert = document.getElementById('onb-notif-budget-alerts');
+                if (bAlert) state.notifications.budgetAlerts = bAlert.checked;
+            } else {
+                state.notifications.monthlySummary = false;
+                state.notifications.inactivityReminder = false;
+                state.notifications.budgetAlerts = false;
+            }
+
+            state.user.notifDecisionMade = true;
+            state.user.notifDecisionChoice = onbNotifChoice;
             state.user.onboardingCompleted = true;
             state.user.hasSeenTutorial = false;
             state.user.seenTutorials = {};
             markUserActivityNow();
             state.currentYearMonth = getEffectiveYearMonthForDate(new Date());
             viewingYearMonth = state.currentYearMonth;
-            ensureCurrentMonthCycle(state.currentYearMonth);
+            syncOnboardingCycleWithUser(state.currentYearMonth);
             saveState();
             triggerHaptic(20);
             initOnboarding();
             setTimeout(() => {
-                const afterConsent = () => {
-                    setTimeout(() => {
-                        const showedTut = (state.user.onboardingCompleted && state.user.hasSeenTutorial === false)
-                            ? maybeShowContextualTutorial('home')
-                            : false;
-                        if (!showedTut) {
-                            fetchAnnouncements({ autoPopup: true, showStatusInModal: false });
-                        } else {
-                            fetchAnnouncements({ autoPopup: false, showStatusInModal: false });
-                        }
-                    }, 260);
-                };
-                const showedConsent = maybeShowNotifConsentModal(afterConsent);
-                if (!showedConsent) {
-                    afterConsent();
+                const showedTut = (state.user.onboardingCompleted && state.user.hasSeenTutorial === false)
+                    ? maybeShowContextualTutorial('home')
+                    : false;
+                if (!showedTut) {
+                    fetchAnnouncements({ autoPopup: true, showStatusInModal: false });
+                } else {
+                    fetchAnnouncements({ autoPopup: false, showStatusInModal: false });
                 }
             }, 350);
         }
     });
+
+    const btnOnbNotifAllow = document.getElementById('btn-onb-notif-allow');
+    const btnOnbNotifDeny = document.getElementById('btn-onb-notif-deny');
+    if (btnOnbNotifAllow) {
+        btnOnbNotifAllow.addEventListener('click', async () => {
+            onbNotifChoice = 'allow';
+            const mEl = document.getElementById('onb-notif-monthly');
+            const iEl = document.getElementById('onb-notif-inactivity');
+            const bEl = document.getElementById('onb-notif-budget-alerts');
+            if (mEl) mEl.checked = true;
+            if (iEl) iEl.checked = true;
+            if (bEl) bEl.checked = true;
+            syncOnbNotifChoiceUI();
+            triggerHaptic(10);
+            try {
+                if (typeof Notification !== 'undefined' && typeof Notification.requestPermission === 'function') {
+                    await Notification.requestPermission();
+                }
+            } catch (_) { }
+        });
+    }
+    if (btnOnbNotifDeny) {
+        btnOnbNotifDeny.addEventListener('click', () => {
+            onbNotifChoice = 'deny';
+            const mEl = document.getElementById('onb-notif-monthly');
+            const iEl = document.getElementById('onb-notif-inactivity');
+            const bEl = document.getElementById('onb-notif-budget-alerts');
+            if (mEl) mEl.checked = false;
+            if (iEl) iEl.checked = false;
+            if (bEl) bEl.checked = false;
+            syncOnbNotifChoiceUI();
+            triggerHaptic(8);
+        });
+    }
 
     document.getElementById('btn-onb-prev').addEventListener('click', () => {
         if (currentOnboardingStep > 1) {
@@ -13381,9 +13462,12 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    document.getElementById('btn-request-notif-perm').addEventListener('click', () => {
-        requestDeviceNotificationPermission();
-    });
+    const btnReqNotif = document.getElementById('btn-request-notif-perm');
+    if (btnReqNotif) {
+        btnReqNotif.addEventListener('click', () => {
+            requestDeviceNotificationPermission();
+        });
+    }
 
     // Gir 3D físic de 2 cares de la Hero Card (Pressupost Mensual <-> Metes d'Estalvi)
     const heroCardEl = document.getElementById('hero-toggle-card');

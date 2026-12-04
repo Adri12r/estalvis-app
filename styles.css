@@ -9937,6 +9937,231 @@ body[data-theme="ink_dark"] #btn-notif-consent-allow {
 }
 
 /* =========================================================
+   18E. PASS 16 — COMPACT ONBOARDING THEMES, ADD CAT CTA & STEP 5 NOTIF CHOICE
+   ========================================================= */
+
+/* 1. Onboarding Step 1: Compact Icon-Only Theme Grid (strictly scoped to #onboarding-view) */
+#onboarding-view #onb-theme-selector,
+#onboarding-view #onb-theme-grid,
+#onboarding-view .theme-cards-grid {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+#onboarding-view .theme-option-card {
+    position: relative;
+    width: 46px;
+    height: 46px;
+    min-height: 46px;
+    flex: 0 0 46px;
+    padding: 0;
+    border-radius: 15px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+#onboarding-view .theme-option-card > span:not(.theme-dot-preview):not(.theme-svg-icon),
+#onboarding-view .theme-option-card .theme-option-label {
+    display: none !important;
+}
+
+#onboarding-view .theme-option-card .theme-svg-icon {
+    width: 20px;
+    height: 20px;
+}
+
+#onboarding-view .theme-option-card .theme-svg-icon svg {
+    width: 20px;
+    height: 20px;
+}
+
+#onboarding-view .theme-option-card .theme-dot-preview {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    width: 11px;
+    height: 11px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.24);
+}
+
+#onboarding-view .theme-option-card.active {
+    border: 2px solid var(--accent);
+    background: var(--accent-soft);
+    transform: scale(1.07);
+    box-shadow:
+        0 6px 16px -4px rgba(10, 28, 46, 0.22),
+        0 0 0 2px var(--accent-soft);
+}
+
+/* 2. Onboarding Step 4: Highlighted + Afegir Categoria CTA */
+#btn-onb-add-cat {
+    width: 100%;
+    min-height: 46px;
+    padding: 11px 16px;
+    border-radius: var(--btn-radius, 16px);
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    border: 1px solid rgba(255, 255, 255, 0.34);
+    box-shadow: var(--cta-shadow);
+    font-size: 0.9rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: transform 0.14s ease, filter 0.16s ease;
+}
+
+#btn-onb-add-cat:active {
+    transform: scale(0.97);
+}
+
+/* 3. Onboarding Step 5: Mandatory Notification Choice Card */
+.onb-notif-choice-card {
+    margin-top: 12px;
+    padding: 14px 15px;
+    border-radius: var(--radius-card);
+    background: var(--bg-card);
+    -webkit-backdrop-filter: blur(22px) saturate(185%);
+    backdrop-filter: blur(22px) saturate(185%);
+    border: 1px solid var(--border-soft);
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    text-align: left;
+}
+
+.onb-notif-choice-card strong {
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+.onb-notif-choice-card p {
+    font-size: 0.77rem;
+    line-height: 1.42;
+    color: var(--text-secondary);
+    margin: 0;
+}
+
+.onb-notif-choice-btns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+    width: 100%;
+}
+
+.onb-notif-choice-btn {
+    min-height: 44px;
+    padding: 9px 10px;
+    border-radius: var(--btn-radius, 15px);
+    background: var(--bg-elevated);
+    border: 1.5px solid var(--border-subtle);
+    color: var(--text-primary);
+    font-size: 0.80rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    text-align: center;
+    line-height: 1.2;
+    transition: transform 0.14s ease, background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.onb-notif-choice-btn svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    display: block;
+    stroke: currentColor;
+}
+
+.onb-notif-choice-btn:active {
+    transform: scale(0.97);
+}
+
+.onb-notif-choice-btn.active {
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    border-color: transparent;
+    box-shadow: var(--cta-shadow);
+}
+
+#btn-onb-notif-deny.active,
+.onb-notif-choice-btn.active[data-choice="deny"] {
+    background: var(--text-primary);
+    color: var(--bg-main, #FFFFFF);
+    border-color: var(--text-primary);
+    box-shadow: 0 6px 16px -4px rgba(10, 28, 46, 0.24);
+}
+
+/* Monochrome Ink Light & Ink Dark overrides for Pass 16 */
+body[data-theme="ink_light"] #onboarding-view .theme-option-card,
+body[data-theme="ink_light"] .onb-notif-choice-card,
+body[data-theme="ink_light"] .onb-notif-choice-btn {
+    background: #FFFFFF !important;
+    background-image: none !important;
+    color: #000000 !important;
+    border: 1.5px solid #000000 !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+body[data-theme="ink_light"] #onboarding-view .theme-option-card.active,
+body[data-theme="ink_light"] #btn-onb-add-cat,
+body[data-theme="ink_light"] .onb-notif-choice-btn.active,
+body[data-theme="ink_light"] #btn-onb-notif-deny.active {
+    background: #000000 !important;
+    background-image: none !important;
+    color: #FFFFFF !important;
+    border: 1.5px solid #000000 !important;
+    box-shadow: none !important;
+}
+
+body[data-theme="ink_light"] #onboarding-view .theme-option-card.active .theme-svg-icon {
+    color: #FFFFFF !important;
+}
+
+body[data-theme="ink_dark"] #onboarding-view .theme-option-card,
+body[data-theme="ink_dark"] .onb-notif-choice-card,
+body[data-theme="ink_dark"] .onb-notif-choice-btn {
+    background: #000000 !important;
+    background-image: none !important;
+    color: #FFFFFF !important;
+    border: 1.5px solid #FFFFFF !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+body[data-theme="ink_dark"] #onboarding-view .theme-option-card.active,
+body[data-theme="ink_dark"] #btn-onb-add-cat,
+body[data-theme="ink_dark"] .onb-notif-choice-btn.active,
+body[data-theme="ink_dark"] #btn-onb-notif-deny.active {
+    background: #FFFFFF !important;
+    background-image: none !important;
+    color: #000000 !important;
+    border: 1.5px solid #FFFFFF !important;
+    box-shadow: none !important;
+}
+
+body[data-theme="ink_dark"] #onboarding-view .theme-option-card.active .theme-svg-icon {
+    color: #000000 !important;
+}
+
+/* =========================================================
    19. RESPONSIVE & REDUCED MOTION
    ========================================================= */
 
