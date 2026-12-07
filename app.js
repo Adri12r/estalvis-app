@@ -3391,7 +3391,7 @@ function migrateAndMergeBackup(rawObj, { isStorageLoad = false } = {}) {
             });
     }
 
-    const validTxTypes = ['regular', 'planned_irregular', 'unexpected', 'gift_in', 'gift_out'];
+    const validTxTypes = ['regular', 'planned_irregular', 'unexpected', 'gift_in', 'gift_out', 'extra_income'];
     if (Array.isArray(payload.transactions)) {
         merged.transactions = payload.transactions
             .filter(tx => tx && typeof tx === 'object')
@@ -5356,6 +5356,16 @@ function deleteTransactionById(txId) {
         state.user.giftWalletBalance = Math.max(0, Number(state.user.giftWalletBalance || 0) - Number(tx.amount));
     } else if (tx.type === 'gift_out') {
         state.user.giftWalletBalance = Number(state.user.giftWalletBalance || 0) + Number(tx.amount);
+    } else if (tx.type === 'extra_income') {
+        if (tx.extraTarget === 'savings' || tx.deductSource === 'savings') {
+            state.user.totalAccumulatedSavings = Math.max(0, Number((Number(state.user.totalAccumulatedSavings || 0) - Number(tx.amount)).toFixed(2)));
+        } else if (state.monthlyCycles && state.monthlyCycles[tx.ym]) {
+            const cy = state.monthlyCycles[tx.ym];
+            cy.extraIncome = Math.max(0, Number((Number(cy.extraIncome || 0) - Number(tx.amount)).toFixed(2)));
+            if (tx.categoryId && cy.categoryAllocations && cy.categoryAllocations[tx.categoryId] !== undefined) {
+                cy.categoryAllocations[tx.categoryId] = Math.max(0, Number((Number(cy.categoryAllocations[tx.categoryId] || 0) - Number(tx.amount)).toFixed(2)));
+            }
+        }
     } else if (!tx.isPending) {
         if (tx.paidFromGoalId) {
             const g = state.savingsGoals.find(x => x.id === tx.paidFromGoalId);
@@ -6203,8 +6213,9 @@ function getFilteredTimelineTransactions() {
             if (txYm !== tlFilterState.selectedYm) return false;
         }
 
-        if (tlQuickTypeFilter === 'income' && tx.type !== 'gift_in') return false;
-        if (tlQuickTypeFilter === 'expense' && tx.type === 'gift_in') return false;
+        const isInflowTx = tx.type === 'gift_in' || tx.type === 'extra_income';
+        if (tlQuickTypeFilter === 'income' && !isInflowTx) return false;
+        if (tlQuickTypeFilter === 'expense' && isInflowTx) return false;
 
         if (tlFilterState.categories.length > 0) {
             if (!tx.categoryId || !tlFilterState.categories.includes(tx.categoryId)) return false;
@@ -6290,6 +6301,16 @@ function repeatTransactionOneTap(tx) {
         state.user.giftWalletBalance = Number(state.user.giftWalletBalance || 0) + amt;
     } else if (cloned.type === 'gift_out') {
         state.user.giftWalletBalance = Math.max(0, Number(state.user.giftWalletBalance || 0) - amt);
+    } else if (cloned.type === 'extra_income') {
+        if (cloned.extraTarget === 'savings' || cloned.deductSource === 'savings') {
+            state.user.totalAccumulatedSavings = Number((Math.max(0, Number(state.user.totalAccumulatedSavings || 0)) + amt).toFixed(2));
+        } else {
+            const cy = ensureCurrentMonthCycle(cloned.ym);
+            cy.extraIncome = Number((Number(cy.extraIncome || 0) + amt).toFixed(2));
+            if (cloned.categoryId && cy.categoryAllocations && cy.categoryAllocations[cloned.categoryId] !== undefined) {
+                cy.categoryAllocations[cloned.categoryId] = Number((Number(cy.categoryAllocations[cloned.categoryId] || 0) + amt).toFixed(2));
+            }
+        }
     } else if (cloned.paidFromGoalId) {
         const g = state.savingsGoals.find(x => x.id === cloned.paidFromGoalId);
         if (g) g.savedAmount = Math.max(0, Number((Number(g.savedAmount || 0) - amt).toFixed(2)));
@@ -6360,7 +6381,7 @@ function renderTimelineTab() {
 
     filteredTxs.forEach(tx => {
         const amt = Number(tx.amount || 0);
-        if (tx.type === 'gift_in') totalIn += amt;
+        if (tx.type === 'gift_in' || tx.type === 'extra_income') totalIn += amt;
         else if (!tx.isPending) totalOut += amt;
     });
 
@@ -6403,7 +6424,7 @@ function renderTimelineTab() {
         let dayOut = 0;
         dayItems.forEach(tx => {
             const amt = Number(tx.amount || 0);
-            if (tx.type === 'gift_in') dayIn += amt;
+            if (tx.type === 'gift_in' || tx.type === 'extra_income') dayIn += amt;
             else if (!tx.isPending) dayOut += amt;
         });
 
@@ -6456,6 +6477,11 @@ function renderTimelineTab() {
                 if (!title) title = t('tx_type_gift_in');
                 colorHex = '#10B981';
                 isIncome = true;
+            } else if (tx.type === 'extra_income') {
+                iconHtml = svgIcon('trendingUp');
+                if (!title) title = t('btn_extra_income_month');
+                colorHex = '#10B981';
+                isIncome = true;
             } else if (tx.type === 'gift_out') {
                 iconHtml = svgIcon('shoppingBag');
                 if (!title) title = t('tx_type_gift_out');
@@ -6473,9 +6499,11 @@ function renderTimelineTab() {
             const effColor = getEffectiveColor(colorHex);
             const subCategoryLabel = cat
                 ? cat.name
-                : (tx.type.includes('gift')
-                    ? t('tx_sub_gifts')
-                    : (tx.type === 'regular' ? t('cat_uncategorized_name') : `${t('tx_sub_specials')} · ${t('cat_uncategorized_name')}`));
+                : (tx.type === 'extra_income'
+                    ? t('btn_extra_income_month')
+                    : (tx.type.includes('gift')
+                        ? t('tx_sub_gifts')
+                        : (tx.type === 'regular' ? t('cat_uncategorized_name') : `${t('tx_sub_specials')} · ${t('cat_uncategorized_name')}`)));
             const timeStr = tx.time || '12:00';
             const isInk = state.user.themeMode === 'ink_light' || state.user.themeMode === 'ink_dark';
             const emojiTintStyle = isInk ? '' : `background-color:${effColor}1f;color:${effColor};`;
@@ -6549,7 +6577,7 @@ function renderCycleCalendarView(ym, filteredTxs) {
         if (!byDate[d]) byDate[d] = { net: 0, in: 0, out: 0, list: [] };
         byDate[d].list.push(tx);
         const amt = Number(tx.amount || 0);
-        if (tx.type === 'gift_in') {
+        if (tx.type === 'gift_in' || tx.type === 'extra_income') {
             byDate[d].in += amt;
             byDate[d].net += amt;
         } else if (!tx.isPending) {
@@ -6623,8 +6651,10 @@ function renderCycleCalendarView(ym, filteredTxs) {
                 ? `<div class="small-muted" style="padding:8px 0;">${escapeHtml(t('cal_day_empty'))}</div>`
                 : selInfo.list.map(tx => {
                     const cat = state.categories.find(c => c.id === tx.categoryId);
-                    const isPlus = tx.type === 'gift_in';
-                    const fallbackCatName = tx.type === 'regular' ? t('cat_uncategorized_name') : t('tx_special_label');
+                    const isPlus = tx.type === 'gift_in' || tx.type === 'extra_income';
+                    const fallbackCatName = tx.type === 'extra_income'
+                        ? t('btn_extra_income_month')
+                        : (tx.type === 'regular' ? t('cat_uncategorized_name') : t('tx_special_label'));
                     const cleanNote = (tx.note || (cat ? cat.name : fallbackCatName)).replace(/\s*\(Liquidat:[^)]+\)/g, '');
                     const glyphPrefix = cat ? formatCategoryGlyphText(cat.emoji) : '';
                     return `
@@ -13864,6 +13894,30 @@ document.addEventListener('DOMContentLoaded', () => {
                 cycle.categoryAllocations[target] = Number(cycle.categoryAllocations[target] || 0) + amt;
             }
         }
+
+        const nowDt = new Date();
+        const extraCatId = (target !== 'general' && target !== 'proportional' && target !== 'savings') ? target : null;
+        const targetLabel = target === 'savings'
+            ? t('extra_opt_savings')
+            : (target === 'proportional'
+                ? t('extra_opt_proportional')
+                : (extraCatId ? getCategoryById(extraCatId).name : t('extra_opt_general')));
+        state.transactions.unshift({
+            id: 'tx_inc_' + Date.now(),
+            ym: activeYm,
+            categoryId: extraCatId,
+            type: 'extra_income',
+            deductSource: target === 'savings' ? 'savings' : 'month',
+            extraTarget: target,
+            paidFromGoalId: null,
+            amount: amt,
+            note: `${t('btn_extra_income_month')} (${targetLabel})`,
+            tag: '',
+            date: formatLocalIsoDate(nowDt),
+            time: `${String(nowDt.getHours()).padStart(2, '0')}:${String(nowDt.getMinutes()).padStart(2, '0')}`,
+            isSharedPending: false,
+            isPending: false
+        });
 
         markUserActivityNow();
         saveState();
