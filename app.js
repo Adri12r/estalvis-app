@@ -4902,6 +4902,43 @@ function ensureV56StateStructure() {
     if (state.user.notifDecisionChoice !== 'allow' && state.user.notifDecisionChoice !== 'deny') {
         state.user.notifDecisionChoice = state.user.notifDecisionMade ? 'allow' : null;
     }
+    if (state.user.extraIncomeBackfilledV32 !== true && state.monthlyCycles && Array.isArray(state.transactions)) {
+        let backfilledAny = false;
+        Object.entries(state.monthlyCycles).forEach(([ym, cy]) => {
+            const cyExtra = Number(cy && cy.extraIncome || 0);
+            if (cyExtra <= 0.005) return;
+            const loggedExtra = state.transactions
+                .filter(tx => tx && tx.ym === ym && tx.type === 'extra_income' && tx.extraTarget !== 'savings')
+                .reduce((s, tx) => s + Number(tx.amount || 0), 0);
+            const missingAmt = Number((cyExtra - loggedExtra).toFixed(2));
+            if (missingAmt > 0.005) {
+                const win = getCycleWindowForYm(ym);
+                const todayIso = formatLocalIsoDate(new Date());
+                const fallbackDate = (todayIso >= win.startIso && todayIso <= win.endIso) ? todayIso : win.startIso;
+                state.transactions.unshift({
+                    id: 'tx_inc_backfill_' + ym,
+                    ym,
+                    categoryId: null,
+                    type: 'extra_income',
+                    deductSource: 'month',
+                    extraTarget: 'general',
+                    paidFromGoalId: null,
+                    amount: missingAmt,
+                    note: t('btn_extra_income_month'),
+                    tag: '',
+                    date: fallbackDate,
+                    time: '12:00',
+                    isSharedPending: false,
+                    isPending: false
+                });
+                backfilledAny = true;
+            }
+        });
+        state.user.extraIncomeBackfilledV32 = true;
+        if (backfilledAny) {
+            try { saveState(); } catch (_) { }
+        }
+    }
 }
 
 function isDeveloperUser() {
@@ -5357,7 +5394,12 @@ function deleteTransactionById(txId) {
     } else if (tx.type === 'gift_out') {
         state.user.giftWalletBalance = Number(state.user.giftWalletBalance || 0) + Number(tx.amount);
     } else if (tx.type === 'extra_income') {
-        if (tx.extraTarget === 'savings' || tx.deductSource === 'savings') {
+        if (tx.extraTarget === 'from_savings') {
+            state.user.totalAccumulatedSavings = Number((Math.max(0, Number(state.user.totalAccumulatedSavings || 0)) + Number(tx.amount)).toFixed(2));
+            if (state.monthlyCycles && state.monthlyCycles[tx.ym]) {
+                state.monthlyCycles[tx.ym].extraIncome = Math.max(0, Number((Number(state.monthlyCycles[tx.ym].extraIncome || 0) - Number(tx.amount)).toFixed(2)));
+            }
+        } else if (tx.extraTarget === 'savings' || tx.deductSource === 'savings') {
             state.user.totalAccumulatedSavings = Math.max(0, Number((Number(state.user.totalAccumulatedSavings || 0) - Number(tx.amount)).toFixed(2)));
         } else if (state.monthlyCycles && state.monthlyCycles[tx.ym]) {
             const cy = state.monthlyCycles[tx.ym];
@@ -13575,6 +13617,23 @@ document.addEventListener('DOMContentLoaded', () => {
             state.user.totalAccumulatedSavings = Math.max(0, Number((Number(state.user.totalAccumulatedSavings || 0) - amt).toFixed(2)));
             const curCycle = ensureCurrentMonthCycle(state.currentYearMonth);
             curCycle.extraIncome = Number((Number(curCycle.extraIncome || 0) + amt).toFixed(2));
+            const nowDt = new Date();
+            state.transactions.unshift({
+                id: 'tx_s2m_' + Date.now(),
+                ym: state.currentYearMonth,
+                categoryId: null,
+                type: 'extra_income',
+                deductSource: 'month',
+                extraTarget: 'from_savings',
+                paidFromGoalId: null,
+                amount: amt,
+                note: t('s2m_title'),
+                tag: '',
+                date: formatLocalIsoDate(nowDt),
+                time: `${String(nowDt.getHours()).padStart(2, '0')}:${String(nowDt.getMinutes()).padStart(2, '0')}`,
+                isSharedPending: false,
+                isPending: false
+            });
             markUserActivityNow();
             saveState();
             s2mModal.classList.add('hidden');
