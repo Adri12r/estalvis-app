@@ -6423,8 +6423,15 @@ function renderTimelineTab() {
 
     filteredTxs.forEach(tx => {
         const amt = Number(tx.amount || 0);
-        if (tx.type === 'gift_in' || tx.type === 'extra_income') totalIn += amt;
-        else if (!tx.isPending) totalOut += amt;
+        if (tx.type === 'gift_in') {
+            totalIn += amt;
+        } else if (tx.type === 'extra_income') {
+            if (!noNarrowingFilters || tx.extraTarget === 'savings') {
+                totalIn += amt;
+            }
+        } else if (!tx.isPending) {
+            totalOut += amt;
+        }
     });
 
     if (outEl) outEl.textContent = `-${formatMoney(totalOut)}`;
