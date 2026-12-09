@@ -911,6 +911,7 @@ const I18N = {
         irr_origin_label: "Origen:",
         donut_seg_irr: "No regulars / Imprevistos",
         donut_seg_goals: "Pagat amb Metes",
+        donut_seg_savings: "Pagat amb Estalvis",
         donut_seg_gifts: "Pagat amb Regals",
         donut_represents: "representa el",
         donut_center_all: "DESPESA REAL",
@@ -948,6 +949,9 @@ const I18N = {
         detail_periodic_active_info: "Dins del cicle actual ({range}): s'han assolit {due} de {total} subscripcions programades ({pct}% de la barra).",
         detail_spent_month_word: "del mes",
         detail_goal_spent_banner: "A més, has pagat <strong>{amount}</strong> en aquesta categoria amb <strong>Metes d'Estalvi</strong> (no descomptats del límit del mes).",
+        detail_savings_spent_banner: "A més, has pagat <strong>{amount}</strong> en aquesta categoria des dels teus <strong>Estalvis Acumulats Lliures</strong> (no descomptats del límit del mes).",
+        err_delete_savings_below_goals_msg: "No pots esborrar aquest ingrés d'estalvis perquè ja tens {goalsTotal} assignats a Metes d'Estalvi. Retira primer fons d'alguna meta.",
+        extra_income_detail_msg: "Ingrés registrat de {amount} el {date} ({time}). Si vols corregir-lo, pots esborrar-lo i tornar-lo a registrar.",
         detail_search_empty_title: "Cap resultat per a la cerca",
         detail_search_empty_desc: "Prova amb una altra paraula o import.",
         cfg_sync_palette_title: "Canviar colors automàticament amb el tema",
@@ -1832,6 +1836,7 @@ const I18N = {
         irr_origin_label: "Origen:",
         donut_seg_irr: "No regulares / Imprevistos",
         donut_seg_goals: "Pagado con Metas",
+        donut_seg_savings: "Pagado con Ahorros",
         donut_seg_gifts: "Pagado con Regalos",
         donut_represents: "representa el",
         donut_center_all: "GASTO REAL",
@@ -1869,6 +1874,9 @@ const I18N = {
         detail_periodic_active_info: "Dentro del ciclo actual ({range}): se han alcanzado {due} de {total} suscripciones programadas ({pct}% de la barra).",
         detail_spent_month_word: "del mes",
         detail_goal_spent_banner: "Además, has pagado <strong>{amount}</strong> en esta categoría con <strong>Metas de Ahorro</strong> (no descontados del límite del mes).",
+        detail_savings_spent_banner: "Además, has pagado <strong>{amount}</strong> en esta categoría desde tus <strong>Ahorros Acumulados Libres</strong> (no descontados del límite del mes).",
+        err_delete_savings_below_goals_msg: "No puedes borrar este ingreso de ahorros porque ya tienes {goalsTotal} asignados a Metas de Ahorro. Retira primero fondos de alguna meta.",
+        extra_income_detail_msg: "Ingreso registrado de {amount} el {date} ({time}). Si quieres corregirlo, puedes borrarlo y volver a registrarlo.",
         detail_search_empty_title: "Sin resultados para la búsqueda",
         detail_search_empty_desc: "Prueba con otra palabra o importe.",
         cfg_sync_palette_title: "Cambiar colores automáticamente con el tema",
@@ -2753,6 +2761,7 @@ const I18N = {
         irr_origin_label: "Source:",
         donut_seg_irr: "Irregular / Unexpected",
         donut_seg_goals: "Paid via Goals",
+        donut_seg_savings: "Paid via Savings",
         donut_seg_gifts: "Paid via Gifts",
         donut_represents: "accounts for",
         donut_center_all: "ACTUAL SPEND",
@@ -2790,6 +2799,9 @@ const I18N = {
         detail_periodic_active_info: "In current cycle ({range}): {due} of {total} scheduled subscriptions reached ({pct}% of bar).",
         detail_spent_month_word: "this month",
         detail_goal_spent_banner: "Additionally, you paid <strong>{amount}</strong> in this category using <strong>Savings Goals</strong> (not deducted from monthly limit).",
+        detail_savings_spent_banner: "Additionally, you paid <strong>{amount}</strong> in this category from your <strong>Free Accumulated Savings</strong> (not deducted from monthly limit).",
+        err_delete_savings_below_goals_msg: "You cannot delete this savings deposit because {goalsTotal} are already allocated to Savings Goals. Withdraw funds from a goal first.",
+        extra_income_detail_msg: "Recorded income of {amount} on {date} ({time}). To change it, delete it and record it again.",
         detail_search_empty_title: "No matching results",
         detail_search_empty_desc: "Try another keyword or amount.",
         cfg_sync_palette_title: "Automatically sync colors with theme",
@@ -2999,7 +3011,8 @@ function parseLocalIsoDate(str) {
 
 function toFiniteNumber(val, fallback = 0) {
     if (val === null || val === undefined || val === '') return fallback;
-    const n = Number(val);
+    const normalized = typeof val === 'string' ? val.trim().replace(',', '.') : val;
+    const n = Number(normalized);
     return Number.isFinite(n) ? n : fallback;
 }
 
@@ -3303,6 +3316,7 @@ function migrateAndMergeBackup(rawObj, { isStorageLoad = false } = {}) {
             notifDecisionChoice: (u.notifDecisionChoice === 'allow' || u.notifDecisionChoice === 'deny')
                 ? u.notifDecisionChoice
                 : (isBrowserNotifGranted() ? 'allow' : null),
+            extraIncomeBackfilledV32: Boolean(u.extraIncomeBackfilledV32),
             lastBackupDate: parseLocalIsoDate(String(u.lastBackupDate || '')) ? String(u.lastBackupDate).trim() : def.user.lastBackupDate
         },
         notifications: {
@@ -3418,6 +3432,17 @@ function migrateAndMergeBackup(rawObj, { isStorageLoad = false } = {}) {
                     isPending: Boolean(tx.isPending)
                 };
                 if (tx.periodicCostId) cleanTx.periodicCostId = String(tx.periodicCostId);
+                if (typeof tx.extraTarget === 'string' && tx.extraTarget.trim()) {
+                    cleanTx.extraTarget = tx.extraTarget.trim();
+                }
+                if (tx.proportionalShares && typeof tx.proportionalShares === 'object' && !Array.isArray(tx.proportionalShares)) {
+                    const cleanShares = {};
+                    Object.entries(tx.proportionalShares).forEach(([cId, val]) => {
+                        const n = toNonNegNumber(val, 0);
+                        if (n > 0) cleanShares[String(cId)] = Number(n.toFixed(2));
+                    });
+                    if (Object.keys(cleanShares).length > 0) cleanTx.proportionalShares = cleanShares;
+                }
                 return cleanTx;
             });
     }
@@ -5400,11 +5425,24 @@ function deleteTransactionById(txId) {
                 state.monthlyCycles[tx.ym].extraIncome = Math.max(0, Number((Number(state.monthlyCycles[tx.ym].extraIncome || 0) - Number(tx.amount)).toFixed(2)));
             }
         } else if (tx.extraTarget === 'savings' || tx.deductSource === 'savings') {
-            state.user.totalAccumulatedSavings = Math.max(0, Number((Number(state.user.totalAccumulatedSavings || 0) - Number(tx.amount)).toFixed(2)));
+            const curAccum = Math.max(0, Number(state.user.totalAccumulatedSavings || 0));
+            const totalInGoals = state.savingsGoals.reduce((s, g) => s + Math.max(0, Number(g.savedAmount || 0)), 0);
+            const nextAccum = Number((curAccum - Number(tx.amount)).toFixed(2));
+            if (totalInGoals > 0 && nextAccum + 0.001 < totalInGoals) {
+                showSmartAlert("alert", t('cfg_savings_below_goals_title'), t('err_delete_savings_below_goals_msg', { goalsTotal: formatMoney(totalInGoals) }));
+                return;
+            }
+            state.user.totalAccumulatedSavings = Math.max(0, nextAccum);
         } else if (state.monthlyCycles && state.monthlyCycles[tx.ym]) {
             const cy = state.monthlyCycles[tx.ym];
             cy.extraIncome = Math.max(0, Number((Number(cy.extraIncome || 0) - Number(tx.amount)).toFixed(2)));
-            if (tx.categoryId && cy.categoryAllocations && cy.categoryAllocations[tx.categoryId] !== undefined) {
+            if (tx.extraTarget === 'proportional' && tx.proportionalShares && cy.categoryAllocations) {
+                Object.entries(tx.proportionalShares).forEach(([cId, share]) => {
+                    if (cy.categoryAllocations[cId] !== undefined) {
+                        cy.categoryAllocations[cId] = Math.max(0, Number((Number(cy.categoryAllocations[cId] || 0) - Number(share || 0)).toFixed(2)));
+                    }
+                });
+            } else if (tx.categoryId && cy.categoryAllocations && cy.categoryAllocations[tx.categoryId] !== undefined) {
                 cy.categoryAllocations[tx.categoryId] = Math.max(0, Number((Number(cy.categoryAllocations[tx.categoryId] || 0) - Number(tx.amount)).toFixed(2)));
             }
         }
@@ -5558,13 +5596,16 @@ function calculateMonthStats(ym) {
 
     const spentByCategory = {};
     const spentFromGoalsByCategory = {};
+    const spentFromSavingsByCategory = {};
     state.categories.forEach(c => {
         spentByCategory[c.id] = 0;
         spentFromGoalsByCategory[c.id] = 0;
+        spentFromSavingsByCategory[c.id] = 0;
     });
 
     let irregularMonthDeduction = 0;
     let irregularSavingsDeduction = 0;
+    let regularSavingsDeduction = 0;
     let pendingIrregularMonth = 0;
     let uncategorizedSpentMonth = 0;
     let totalSpentMonth = 0;
@@ -5586,7 +5627,10 @@ function calculateMonthStats(ym) {
                     spentFromGoalsByCategory[tx.categoryId] += amt;
                 }
             } else if (tx.deductSource === 'savings') {
-                irregularSavingsDeduction += amt;
+                regularSavingsDeduction += amt;
+                if (spentFromSavingsByCategory[tx.categoryId] !== undefined) {
+                    spentFromSavingsByCategory[tx.categoryId] += amt;
+                }
             } else if (spentByCategory[tx.categoryId] !== undefined) {
                 spentByCategory[tx.categoryId] += amt;
                 totalSpentMonth += amt;
@@ -5598,9 +5642,10 @@ function calculateMonthStats(ym) {
             if (tx.deductSource === 'month') {
                 irregularMonthDeduction += amt;
                 totalSpentMonth += amt;
+            } else if (tx.paidFromGoalId) {
+                totalGoalSpentMonth += amt;
             } else {
                 irregularSavingsDeduction += amt;
-                if (tx.paidFromGoalId) totalGoalSpentMonth += amt;
             }
         }
     });
@@ -5634,8 +5679,10 @@ function calculateMonthStats(ym) {
         cycle,
         spentByCategory,
         spentFromGoalsByCategory,
+        spentFromSavingsByCategory,
         irregularMonthDeduction,
         irregularSavingsDeduction,
+        regularSavingsDeduction,
         pendingIrregularMonth,
         uncategorizedSpentMonth,
         totalGoalSpentMonth,
@@ -6331,6 +6378,12 @@ function repeatTransactionOneTap(tx) {
             showSmartAlert("alert", t('err_overdraft_title'), t('err_goal_overdraft_msg', { avail: formatMoney(Math.min(availGoal, availAccum)) }));
             return;
         }
+    } else if (cloned.type === 'extra_income' && cloned.extraTarget === 'from_savings') {
+        const freeSav = getSavingsGoalsSummary().freeSavings;
+        if (amt > freeSav + 0.001) {
+            showSmartAlert("alert", t('err_overdraft_title'), t('err_savings_overdraft_msg', { avail: formatMoney(freeSav) }));
+            return;
+        }
     } else if ((cloned.type === 'regular' || cloned.type === 'planned_irregular' || cloned.type === 'unexpected') && cloned.deductSource === 'savings') {
         const freeSav = getSavingsGoalsSummary().freeSavings;
         if (amt > freeSav + 0.001) {
@@ -6344,12 +6397,30 @@ function repeatTransactionOneTap(tx) {
     } else if (cloned.type === 'gift_out') {
         state.user.giftWalletBalance = Math.max(0, Number(state.user.giftWalletBalance || 0) - amt);
     } else if (cloned.type === 'extra_income') {
-        if (cloned.extraTarget === 'savings' || cloned.deductSource === 'savings') {
+        if (cloned.extraTarget === 'from_savings') {
+            state.user.totalAccumulatedSavings = Math.max(0, Number((Number(state.user.totalAccumulatedSavings || 0) - amt).toFixed(2)));
+            const cy = ensureCurrentMonthCycle(cloned.ym);
+            cy.extraIncome = Number((Number(cy.extraIncome || 0) + amt).toFixed(2));
+        } else if (cloned.extraTarget === 'savings' || cloned.deductSource === 'savings') {
             state.user.totalAccumulatedSavings = Number((Math.max(0, Number(state.user.totalAccumulatedSavings || 0)) + amt).toFixed(2));
         } else {
             const cy = ensureCurrentMonthCycle(cloned.ym);
             cy.extraIncome = Number((Number(cy.extraIncome || 0) + amt).toFixed(2));
-            if (cloned.categoryId && cy.categoryAllocations && cy.categoryAllocations[cloned.categoryId] !== undefined) {
+            if (cloned.extraTarget === 'proportional') {
+                const nonPeriodic = getSortedCategories().filter(c => !c.isPeriodicGroup);
+                const shares = {};
+                if (nonPeriodic.length > 0) {
+                    const totalCurrentAlloc = nonPeriodic.reduce((s, c) => s + Number(cy.categoryAllocations[c.id] || 0), 0);
+                    nonPeriodic.forEach(c => {
+                        const share = Number((totalCurrentAlloc > 0
+                            ? (Number(cy.categoryAllocations[c.id] || 0) / totalCurrentAlloc) * amt
+                            : amt / nonPeriodic.length).toFixed(2));
+                        shares[c.id] = share;
+                        cy.categoryAllocations[c.id] = Number((Number(cy.categoryAllocations[c.id] || 0) + share).toFixed(2));
+                    });
+                }
+                cloned.proportionalShares = shares;
+            } else if (cloned.categoryId && cy.categoryAllocations && cy.categoryAllocations[cloned.categoryId] !== undefined) {
                 cy.categoryAllocations[cloned.categoryId] = Number((Number(cy.categoryAllocations[cloned.categoryId] || 0) + amt).toFixed(2));
             }
         }
@@ -6600,7 +6671,11 @@ function renderTimelineTab() {
             }
 
             evRow.querySelector('.tl-event-card').addEventListener('click', () => {
-                openExpenseModal(tx.type, tx.categoryId, tx, tx.paidFromGoalId || null);
+                if (tx.type === 'extra_income') {
+                    openExtraIncomeDetailModal(tx);
+                } else {
+                    openExpenseModal(tx.type, tx.categoryId, tx, tx.paidFromGoalId || null);
+                }
             });
 
             rail.appendChild(evRow);
@@ -6743,7 +6818,12 @@ function renderCycleCalendarView(ym, filteredTxs) {
         dayDetailBox.querySelectorAll('.cal-tx-row').forEach(row => {
             row.addEventListener('click', () => {
                 const tx = state.transactions.find(x => x.id === row.getAttribute('data-tx-id'));
-                if (tx) openExpenseModal(tx.type, tx.categoryId, tx, tx.paidFromGoalId || null);
+                if (!tx) return;
+                if (tx.type === 'extra_income') {
+                    openExtraIncomeDetailModal(tx);
+                } else {
+                    openExpenseModal(tx.type, tx.categoryId, tx, tx.paidFromGoalId || null);
+                }
             });
         });
     }
@@ -7107,7 +7187,7 @@ function renderAll() {
     });
 
     const monthUncatTxs = state.transactions.filter(
-        tx => !tx.isPending && tx.type === 'regular' && !tx.paidFromGoalId && tx.ym === ym && (!tx.categoryId || tx.categoryId === UNCATEGORIZED_ID)
+        tx => !tx.isPending && tx.type === 'regular' && !tx.paidFromGoalId && tx.deductSource !== 'savings' && tx.ym === ym && (!tx.categoryId || tx.categoryId === UNCATEGORIZED_ID)
     );
     const uncatSpent = Number(stats.uncategorizedSpentMonth || 0);
     if (monthUncatTxs.length > 0 || uncatSpent > 0) {
@@ -7142,7 +7222,7 @@ function renderAll() {
     }
 
     const monthIrregularTxs = state.transactions.filter(
-        tx => (tx.type === 'planned_irregular' || tx.type === 'unexpected') && (tx.ym === ym || tx.isPending)
+        tx => (tx.type === 'planned_irregular' || tx.type === 'unexpected') && (tx.ym === ym || tx.isPending) && !(tx.paidFromGoalId && !tx.isPending)
     );
     if (monthIrregularTxs.length > 0) {
         const totalIrrExec = stats.irregularMonthDeduction + stats.irregularSavingsDeduction;
@@ -7377,11 +7457,12 @@ function getFilteredAnalyticsSpent(stats, ym, filterMode = analyticsFilterMode, 
     if (filterMode === 'other') {
         return Number(stats.irregularMonthDeduction || 0) +
             Number(stats.irregularSavingsDeduction || 0) +
+            Number(stats.regularSavingsDeduction || 0) +
             Number(stats.totalGoalSpentMonth || 0) +
             Number(stats.giftSpentMonth || 0);
     }
     return displayMode === 'all'
-        ? (stats.totalSpentMonth + stats.totalGoalSpentMonth + stats.giftSpentMonth + stats.irregularSavingsDeduction)
+        ? (stats.totalSpentMonth + stats.totalGoalSpentMonth + stats.giftSpentMonth + stats.irregularSavingsDeduction + Number(stats.regularSavingsDeduction || 0))
         : stats.totalSpentMonth;
 }
 
@@ -7458,6 +7539,19 @@ function buildDonutSegments(stats, filterMode = analyticsFilterMode, displayMode
                     spent: stats.totalGoalSpentMonth,
                     alloc: stats.totalGoalSpentMonth,
                     val: stats.totalGoalSpentMonth
+                });
+            }
+            if (Number(stats.regularSavingsDeduction || 0) > 0) {
+                segments.push({
+                    id: 'savings_spent',
+                    name: t('donut_seg_savings'),
+                    emoji: "",
+                    svgKey: "wallet",
+                    color: getChartColor("#10B981", extraSeriesIdx++, themeId),
+                    rawColor: "#10B981",
+                    spent: Number(stats.regularSavingsDeduction || 0),
+                    alloc: Number(stats.regularSavingsDeduction || 0),
+                    val: Number(stats.regularSavingsDeduction || 0)
                 });
             }
             if (stats.giftSpentMonth > 0) {
@@ -7879,6 +7973,7 @@ function renderEnrichedComparativeBars(stats, ym) {
         const otherRows = [];
         const irrVal = stats.irregularMonthDeduction + stats.irregularSavingsDeduction;
         if (irrVal > 0) otherRows.push({ name: t('donut_seg_irr'), emoji: '⚡', val: irrVal, color: '#EF4444' });
+        if (Number(stats.regularSavingsDeduction || 0) > 0) otherRows.push({ name: t('donut_seg_savings'), emoji: '💰', val: Number(stats.regularSavingsDeduction || 0), color: '#10B981' });
         if (stats.totalGoalSpentMonth > 0) otherRows.push({ name: t('donut_seg_goals'), emoji: '🎯', val: stats.totalGoalSpentMonth, color: '#8B5CF6' });
         if (stats.giftSpentMonth > 0) otherRows.push({ name: t('donut_seg_gifts'), emoji: '🎁', val: stats.giftSpentMonth, color: '#EC4899' });
 
@@ -8886,6 +8981,32 @@ function drawModalStackedHistoryChart(canvas, detailsEl) {
 }
 
 /* --- 15. MODALS DE DESPESA (AMB BOTÓ D'ESBORRAR) I DETALL DE CATEGORIA --- */
+function openExtraIncomeDetailModal(tx) {
+    if (!tx) return;
+    const isClosed = isCycleClosed(tx.ym);
+    const title = tx.note || t('btn_extra_income_month');
+    const msg = t('extra_income_detail_msg', {
+        amount: formatMoney(tx.amount),
+        date: tx.date || '',
+        time: tx.time || '12:00'
+    });
+    const extraHtml = isClosed
+        ? ''
+        : `<button type="button" id="btn-delete-extra-income-tx" class="btn-danger-solid full-width">${escapeHtml(t('btn_delete'))}</button>`;
+    showSmartAlert('check', title, msg, extraHtml, extraBox => {
+        const delBtn = extraBox && extraBox.querySelector('#btn-delete-extra-income-tx');
+        if (delBtn) {
+            delBtn.onclick = () => {
+                const alertModal = document.getElementById('smart-alert-modal');
+                if (alertModal) alertModal.classList.add('hidden');
+                promptConfirmAction(t('confirm_delete_tx_title'), t('confirm_delete_tx_msg'), () => {
+                    deleteTransactionById(tx.id);
+                });
+            };
+        }
+    });
+}
+
 function openExpenseModal(mode = 'regular', preselectedCatId = null, editTx = null, preselectedGoalId = null) {
     ensureV56StateStructure();
     const modal = document.getElementById('modal-add-expense');
@@ -8963,6 +9084,10 @@ function openExpenseModal(mode = 'regular', preselectedCatId = null, editTx = nu
             repeatModalBtn.classList.add('hidden');
             const mTitle = document.getElementById('modal-expense-title');
             if (mTitle) mTitle.textContent = t('modal_repeat_expense_title');
+            const repeatSavOpt = document.querySelector('#expense-deduct-source option[value="savings"]');
+            if (repeatSavOpt) {
+                repeatSavOpt.textContent = `${t('deduct_from_savings')} (${formatMoney(getSavingsGoalsSummary().freeSavings)})`;
+            }
 
             let noticeEl = document.getElementById('expense-repeat-notice');
             if (!noticeEl) {
@@ -9010,6 +9135,9 @@ function openExpenseModal(mode = 'regular', preselectedCatId = null, editTx = nu
             if (gObj && gObj.defaultTag && tagInp && !tagInp.value) {
                 tagInp.value = gObj.defaultTag;
             }
+            if (mode === 'regular' && irrGroup) {
+                irrGroup.classList.toggle('hidden', Boolean(goalSourceSelect.value));
+            }
         };
     }
 
@@ -9022,18 +9150,27 @@ function openExpenseModal(mode = 'regular', preselectedCatId = null, editTx = nu
         });
     }
 
+    const baseFreeSavings = getSavingsGoalsSummary().freeSavings;
+    const editFreeRefund = (editTx && !editTx.isPending && !editTx.paidFromGoalId && editTx.deductSource === 'savings' &&
+        (editTx.type === 'regular' || editTx.type === 'planned_irregular' || editTx.type === 'unexpected'))
+        ? Number(editTx.amount || 0)
+        : 0;
+    const displayFreeSavings = Number((baseFreeSavings + editFreeRefund).toFixed(2));
+    const savingsOptLabel = `${t('deduct_from_savings')} (${formatMoney(displayFreeSavings)})`;
+
     if (mode === 'regular') {
         titleEl.textContent = editTx ? t('exp_edit_title') : t('modal_add_expense_title');
         if (goalFundingGroup) goalFundingGroup.classList.toggle('hidden', state.savingsGoals.length === 0);
         catGroup.classList.remove('hidden');
-        irrGroup.classList.remove('hidden');
+        const hasSelectedGoal = Boolean(goalSourceSelect && goalSourceSelect.value);
+        irrGroup.classList.toggle('hidden', hasSelectedGoal);
         const deductSel = document.getElementById('expense-deduct-source');
         if (deductSel) {
             deductSel.innerHTML = `
               <option value="month">${escapeHtml(t('deduct_from_month'))}</option>
-              <option value="savings">${escapeHtml(t('deduct_from_savings'))}</option>
+              <option value="savings">${escapeHtml(savingsOptLabel)}</option>
             `;
-            deductSel.value = (editTx && editTx.deductSource === 'savings') ? 'savings' : 'month';
+            deductSel.value = (editTx && !editTx.paidFromGoalId && editTx.deductSource === 'savings') ? 'savings' : 'month';
         }
         pendingGroup.classList.add('hidden');
         sharedGroup.classList.remove('hidden');
@@ -9060,7 +9197,7 @@ function openExpenseModal(mode = 'regular', preselectedCatId = null, editTx = nu
             const sortedGoals = [...state.savingsGoals].sort((a, b) => Number(Boolean(b.isEmergencyFund)) - Number(Boolean(a.isEmergencyFund)));
             deductSel.innerHTML = `
         <option value="month">${escapeHtml(t('deduct_from_month'))}</option>
-        <option value="savings">${escapeHtml(t('deduct_from_savings'))}</option>
+        <option value="savings">${escapeHtml(savingsOptLabel)}</option>
         ${sortedGoals.map(g => `<option value="goal:${escapeHtml(g.id)}">${escapeHtml(g.emoji)} ${escapeHtml(t('exp_cover_with_goal', { name: g.name, amount: formatMoney(g.savedAmount) }))}</option>`).join('')}
       `;
             if (editTx) {
@@ -9189,14 +9326,22 @@ function openCategoryDetailModal(catId) {
         const alloc = Number(stats.cycle.categoryAllocations[cat.id] || 0);
         const spent = Number(stats.spentByCategory[cat.id] || 0);
         const goalSpent = Number(stats.spentFromGoalsByCategory[cat.id] || 0);
+        const savingsSpent = Number((stats.spentFromSavingsByCategory && stats.spentFromSavingsByCategory[cat.id]) || 0);
 
         document.getElementById('detail-cat-subtitle').textContent =
             `${formatMoney(spent)} ${t('spent_label').toLowerCase()} ${t('detail_spent_month_word')} ${t('of_label')} ${formatMoney(alloc)}`;
 
         if (goalBanner) {
+            const bannerParts = [];
             if (goalSpent > 0) {
+                bannerParts.push(`<span class="privacy-sensitive" style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">${svgIcon('target', 'inline-svg-xs')} <span>${t('detail_goal_spent_banner', { amount: escapeHtml(formatMoney(goalSpent)) })}</span></span>`);
+            }
+            if (savingsSpent > 0) {
+                bannerParts.push(`<span class="privacy-sensitive" style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">${svgIcon('wallet', 'inline-svg-xs')} <span>${t('detail_savings_spent_banner', { amount: escapeHtml(formatMoney(savingsSpent)) })}</span></span>`);
+            }
+            if (bannerParts.length > 0) {
                 goalBanner.classList.remove('hidden');
-                goalBanner.innerHTML = `<span class="privacy-sensitive" style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">${svgIcon('target', 'inline-svg-xs')} <span>${t('detail_goal_spent_banner', { amount: escapeHtml(formatMoney(goalSpent)) })}</span></span>`;
+                goalBanner.innerHTML = bannerParts.join('<div style="height:6px;"></div>');
             } else {
                 goalBanner.classList.add('hidden');
             }
@@ -9240,13 +9385,19 @@ function renderCategoryTransactionsList(cat, allCatTxs, queryText) {
 
     catTxs.forEach(tx => {
         const goal = tx.paidFromGoalId ? state.savingsGoals.find(g => g.id === tx.paidFromGoalId) : null;
+        const isExtraInc = tx.type === 'extra_income';
+        const isFreeSavingsOut = !isExtraInc && !goal && tx.deductSource === 'savings';
         const cleanNote = (tx.note || cat.name).replace(/\s*\(Liquidat:[^)]+\)/g, '').trim();
         const row = document.createElement('div');
         row.className = 'history-item-row';
+        const amountColor = isExtraInc
+            ? 'var(--sem-green-txt)'
+            : (goal ? getEffectiveColor(goal.color) : (isFreeSavingsOut ? 'var(--accent)' : 'var(--sem-red-txt)'));
         row.innerHTML = `
       <div>
         <strong>${escapeHtml(cleanNote)}</strong>
         ${goal ? `<span class="pending-pill-badge" style="display:inline-flex;align-items:center;gap:4px;">${renderCategoryGlyph(goal.emoji, 'inline-svg-xs')} ${escapeHtml(t('goal_badge_prefix', { name: goal.name }))}</span>` : ''}
+        ${isFreeSavingsOut ? `<span class="pending-pill-badge" style="display:inline-flex;align-items:center;gap:4px;">${escapeHtml(t('tl_src_savings'))}</span>` : ''}
         ${tx.tag ? `<span class="tag-chip-badge" style="margin-left:4px;">${escapeHtml(tx.tag)}</span>` : ''}
         ${tx.settledAmount > 0 ? `<span class="settled-info-badge privacy-sensitive" style="margin-left:4px;">${escapeHtml(t('settled_badge_prefix', { amount: formatMoney(tx.settledAmount) }))}</span>` : ''}
         ${tx.isSharedPending ? `<span class="shared-pill-badge">${escapeHtml(t('shared_badge'))}</span>` : ''}
@@ -9254,8 +9405,8 @@ function renderCategoryTransactionsList(cat, allCatTxs, queryText) {
       </div>
       <div style="display:flex;align-items:center;gap:6px;">
         ${tx.isSharedPending ? `<button type="button" class="settle-btn" data-tx-id="${escapeHtml(tx.id)}">${escapeHtml(t('btn_settle_shared'))}</button>` : ''}
-        <strong class="privacy-sensitive" style="color:${goal ? getEffectiveColor(goal.color) : 'var(--sem-red-txt)'}">-${formatMoney(tx.amount)}</strong>
-        <button type="button" class="action-icon-btn edit-tx-btn" data-tx-id="${escapeHtml(tx.id)}" title="${escapeHtml(t('btn_edit_title'))}">${SVG_ICONS.edit}</button>
+        <strong class="privacy-sensitive" style="color:${amountColor}">${isExtraInc ? '+' : '-'}${formatMoney(tx.amount)}</strong>
+        ${isExtraInc ? '' : `<button type="button" class="action-icon-btn edit-tx-btn" data-tx-id="${escapeHtml(tx.id)}" title="${escapeHtml(t('btn_edit_title'))}">${SVG_ICONS.edit}</button>`}
         <button type="button" class="action-icon-btn del-tx-btn" data-tx-id="${escapeHtml(tx.id)}" title="${escapeHtml(t('btn_delete_title'))}">${SVG_ICONS.trash}</button>
       </div>
     `;
@@ -9274,7 +9425,7 @@ function renderCategoryTransactionsList(cat, allCatTxs, queryText) {
             const tx = state.transactions.find(x => x.id === btn.getAttribute('data-tx-id'));
             if (tx) {
                 document.getElementById('modal-category-detail').classList.add('hidden');
-                openExpenseModal('regular', cat.id, tx, tx.paidFromGoalId || null);
+                openExpenseModal(tx.type || 'regular', cat.id, tx, tx.paidFromGoalId || null);
             }
         });
     });
@@ -13611,7 +13762,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (s2mConfirm && s2mModal) {
         s2mConfirm.addEventListener('click', () => {
-            const amt = Number(String(s2mInput ? s2mInput.value : '').replace(',', '.'));
+            if (isCycleClosed(state.currentYearMonth)) {
+                s2mModal.classList.add('hidden');
+                showSmartAlert("alert", t('closed_cycle_guard_title'), t('closed_cycle_guard_msg'));
+                return;
+            }
+            const rawAmt = Number(String(s2mInput ? s2mInput.value : '').replace(',', '.'));
+            const amt = Number.isFinite(rawAmt) ? Number(rawAmt.toFixed(2)) : NaN;
             const freeSav = getSavingsGoalsSummary().freeSavings;
             if (!Number.isFinite(amt) || amt <= 0) {
                 if (s2mErrEl) { s2mErrEl.textContent = t('s2m_err_invalid'); s2mErrEl.classList.remove('hidden'); }
@@ -13733,8 +13890,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const chosenGoalId = (mode === 'regular' && document.getElementById('expense-goal-source'))
             ? (document.getElementById('expense-goal-source').value || null)
             : null;
-        const rawIrrSource = (mode === 'planned_irregular' || mode === 'unexpected')
-            ? document.getElementById('expense-deduct-source').value
+        const deductSelEl = document.getElementById('expense-deduct-source');
+        const rawIrrSource = (mode === 'planned_irregular' || mode === 'unexpected' || mode === 'regular')
+            ? (deductSelEl ? deductSelEl.value : '')
             : '';
 
         if (mode === 'gift_out') {
@@ -13764,6 +13922,13 @@ document.addEventListener('DOMContentLoaded', () => {
             const gAvail = g ? Math.max(0, Number(g.savedAmount || 0) + (goalDeltas[g.id] || 0)) : 0;
             if (!g || amount > gAvail + 0.001 || amount > effSavings + 0.001) {
                 showSmartAlert("alert", t('err_overdraft_title'), t('err_goal_overdraft_msg', { avail: formatMoney(Math.min(gAvail, effSavings)) }));
+                return;
+            }
+        } else if (mode === 'regular' && !chosenGoalId && rawIrrSource === 'savings') {
+            const totalGoalsAfter = state.savingsGoals.reduce((s, g) => s + Math.max(0, Number(g.savedAmount || 0) + (goalDeltas[g.id] || 0)), 0);
+            const freeSav = Math.max(0, Number((effSavings - totalGoalsAfter).toFixed(2)));
+            if (amount > freeSav + 0.001) {
+                showSmartAlert("alert", t('err_overdraft_title'), t('err_savings_overdraft_msg', { avail: formatMoney(freeSav) }));
                 return;
             }
         }
@@ -13796,7 +13961,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } else if (mode === 'gift_out') {
             state.user.giftWalletBalance = Math.max(0, Number(state.user.giftWalletBalance || 0) - amount);
         } else if (mode === 'planned_irregular' || mode === 'unexpected') {
-            let deductSource = rawIrrSource;
+            let deductSource = rawIrrSource === 'savings' ? 'savings' : 'month';
             let paidFromGoalId = null;
 
             if (rawIrrSource.startsWith('goal:')) {
@@ -13844,11 +14009,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const regDeductSource = (mode === 'regular' && !chosenGoalId && rawIrrSource === 'savings') ? 'savings' : 'month';
 
         if (mode === 'regular' && regDeductSource === 'savings') {
-            const availFree = getSavingsGoalsSummary().freeSavings;
-            if (amount > availFree + 0.001) {
-                showSmartAlert("alert", t('err_overdraft_title'), t('err_savings_overdraft_msg', { avail: formatMoney(availFree) }));
-                return;
-            }
             state.user.totalAccumulatedSavings = Math.max(0, Number((Number(state.user.totalAccumulatedSavings || 0) - amount).toFixed(2)));
         }
 
@@ -13886,7 +14046,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('modal-add-expense').classList.add('hidden');
         renderAll();
 
-        if (mode === 'regular' && targetCatId && !chosenGoalId && state.notifications.budgetAlerts !== false) {
+        if (mode === 'regular' && targetCatId && !chosenGoalId && regDeductSource !== 'savings' && state.notifications.budgetAlerts !== false) {
             const st = calculateMonthStats(preservedYm);
             const alloc = Number(st.cycle.categoryAllocations[targetCatId] || 0);
             const spent = Number(st.spentByCategory[targetCatId] || 0);
@@ -13940,24 +14100,27 @@ document.addEventListener('DOMContentLoaded', () => {
         const target = document.getElementById('extra-income-target').value;
         const cycle = ensureCurrentMonthCycle(activeYm);
 
+        let proportionalShares = null;
         if (target === 'savings') {
-            state.user.totalAccumulatedSavings = Math.max(0, Number(state.user.totalAccumulatedSavings || 0)) + amt;
+            state.user.totalAccumulatedSavings = Number((Math.max(0, Number(state.user.totalAccumulatedSavings || 0)) + amt).toFixed(2));
         } else if (target === 'proportional') {
-            cycle.extraIncome = Number(cycle.extraIncome || 0) + amt;
+            cycle.extraIncome = Number((Number(cycle.extraIncome || 0) + amt).toFixed(2));
             const nonPeriodic = getSortedCategories().filter(c => !c.isPeriodicGroup);
+            proportionalShares = {};
             if (nonPeriodic.length > 0) {
                 const totalCurrentAlloc = nonPeriodic.reduce((s, c) => s + Number(cycle.categoryAllocations[c.id] || 0), 0);
                 nonPeriodic.forEach(c => {
-                    const share = totalCurrentAlloc > 0
+                    const share = Number((totalCurrentAlloc > 0
                         ? (Number(cycle.categoryAllocations[c.id] || 0) / totalCurrentAlloc) * amt
-                        : amt / nonPeriodic.length;
+                        : amt / nonPeriodic.length).toFixed(2));
+                    proportionalShares[c.id] = share;
                     cycle.categoryAllocations[c.id] = Number((Number(cycle.categoryAllocations[c.id] || 0) + share).toFixed(2));
                 });
             }
         } else {
-            cycle.extraIncome = Number(cycle.extraIncome || 0) + amt;
+            cycle.extraIncome = Number((Number(cycle.extraIncome || 0) + amt).toFixed(2));
             if (target !== 'general' && cycle.categoryAllocations[target] !== undefined) {
-                cycle.categoryAllocations[target] = Number(cycle.categoryAllocations[target] || 0) + amt;
+                cycle.categoryAllocations[target] = Number((Number(cycle.categoryAllocations[target] || 0) + amt).toFixed(2));
             }
         }
 
@@ -13975,6 +14138,7 @@ document.addEventListener('DOMContentLoaded', () => {
             type: 'extra_income',
             deductSource: target === 'savings' ? 'savings' : 'month',
             extraTarget: target,
+            proportionalShares,
             paidFromGoalId: null,
             amount: amt,
             note: `${t('btn_extra_income_month')} (${targetLabel})`,
